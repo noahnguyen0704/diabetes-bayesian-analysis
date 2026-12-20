@@ -1,0 +1,16 @@
+# Data (download separately, see README)
+*.csv
+
+# R / RStudio
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+
+# Quarto render outputs and cache
+/.quarto/
+*_cache/
+*_files/
+*.rmarkdown
+*.tex
+*.log

@@ -1,0 +1,2623 @@
+---
+format:
+
+  pdf:
+
+    documentclass: article
+
+    fontsize: 9pt
+
+    geometry: margin=0.7cm
+execute: 
+  cache: true
+
+editor: visual
+---
+
+\begin{center}
+\LARGE 
+\textbf{STAT3016 - Final Project}
+\end{center}
+
+# I. Introduction
+
+## 1. Introduction to the Research Theme and Research Motivation
+
+Diabetes is a major public health concern, not only in the United States but also worldwide, affecting millions of people and placing a substantial burden on healthcare systems. It is a chronic condition that occurs when the body cannot produce enough insulin or use it effectively, leading to elevated blood glucose levels. Over time, diabetes can cause serious health complications, including cardiovascular disease, kidney failure, vision loss and nerve damage, all of which can significantly affect quality of life.
+
+According to the Centers for Disease Control and Prevention (CDC), approximately 34.2 million Americans had diabetes in 2018, while another 88 million adults were estimated to have prediabetes. Many were unaware of their condition, highlighting the importance of early detection and understanding the factors associated with diabetes.
+
+Age and genetics are well-known factors associated with diabetes risk, but lifestyle behaviours such as physical activity, diet, smoking and alcohol consumption may also play an important role. Unlike age and genetics, these behaviours can be modified, making them important targets for public health strategies aimed at preventing diabetes. However, the relationships between these behaviours and diabetes are not always straightforward, as they may also depend on factors such as income, education and existing medical conditions.
+
+I am interested in this research because I want to understand why some people are more likely to have diabetes or prediabetes than others, and how their health conditions and lifestyle may be related to this. In particular, I am interested in whether lifestyle behaviours remain important after accounting for demographic factors and existing health conditions. This motivates my first research question, which explores which factors are associated with diabetes or prediabetes and how strong these associations are.
+
+Since the dataset only provides information about individuals at a single point in time, I am also interested in examining how their health conditions and lifestyle behaviours occur together. In particular, I want to identify whether individuals can be grouped based on similarities in these characteristics. For example, some individuals may have high rates of smoking and heavy alcohol consumption, while others may have low physical activity and more existing health conditions. Identifying these groups can help reveal different health and lifestyle patterns within the population. This motivates my second research question, which aims to describe these groups and examine whether diabetes or prediabetes prevalence differs across them.
+
+To answer these questions, I use two Bayesian models: variable selection logistic regression and Latent Class Analysis (LCA). The first model identifies important predictors and examines their associations with diabetes or prediabetes after accounting for other factors. The second model explores underlying groups that are not directly observed in the dataset, helping to show how different health and lifestyle characteristics occur together. By combining these approaches, I aim to better understand both the individual factors associated with diabetes or prediabetes and the broader patterns of health and lifestyle behaviours within the population.
+
+## 2. Description of the dataset
+
+The dataset used in this project is the *CDC Diabetes Health Indicators* dataset, from the UCI Machine Learning Repository (2023). It is based on data collected through the 2015 Behavioral Risk Factor Surveillance System (BRFSS), an annual health survey conducted by the Centers for Disease Control and Prevention (CDC) in the United States.
+
+The BRFSS collects information on lifestyle behaviours, existing medical conditions, healthcare access and demographic characteristics through telephone surveys. The dataset used in this project is a processed version of the original survey data, containing 253,680 observations and 22 variables.
+
+The response variable, `Diabetes_binary`, indicates whether an individual has diabetes or prediabetes. It is coded as 0 for individuals without diabetes and 1 for individuals with diabetes or prediabetes. The remaining 21 variables provide information about lifestyle behaviours, health conditions, healthcare access and demographic characteristics.
+
+\begingroup\small
+
++-------------------------------+----------------+----------------------------------------------------------------------------------------------+-------------------------------------+
+| **Variable group**            | **Variable**   | **Description**                                                                              | **Variable Type**                   |
++===============================+================+==============================================================================================+=====================================+
+| Lifestyle Behavior            | `Smoker`       | Whether the individual has smoked at least 100 cigarettes in their lifetime                  | Binary (0 = No, 1 = Yes)            |
++-------------------------------+----------------+----------------------------------------------------------------------------------------------+-------------------------------------+
+| Lifestyle Behavior            | `PhysActivity` | Whether the individual participated in physical activity in the past 30 days, excluding work | Binary (0 = No, 1 = Yes)            |
++-------------------------------+----------------+----------------------------------------------------------------------------------------------+-------------------------------------+
+| Lifestyle Behavior            | `Fruits`       | Whether the individual consumes fruit at least once per day                                  | Binary (0 = No, 1 = Yes)            |
++-------------------------------+----------------+----------------------------------------------------------------------------------------------+-------------------------------------+
+| Lifestyle Behavior            | `Veggies`      | Whether the individual consumes vegetables at least once per day                             | Binary (0 = No, 1 = Yes)            |
++-------------------------------+----------------+----------------------------------------------------------------------------------------------+-------------------------------------+
+| Lifestyle Behavior            | `HvyAlcohol`   | Whether the individual meets the survey definition of heavy alcohol consumption              | Binary (0 = No, 1 = Yes)            |
+|                               |                |                                                                                              |                                     |
+|                               | `Consump`      |                                                                                              |                                     |
++-------------------------------+----------------+----------------------------------------------------------------------------------------------+-------------------------------------+
+| Health Conditions and Status  | `BMI`          | Body mass index                                                                              | Numerical Continuous                |
++-------------------------------+----------------+----------------------------------------------------------------------------------------------+-------------------------------------+
+| Health Conditions and Status  | `HighBP`       | History of high blood pressure                                                               | Binary (0 = No, 1 = Yes)            |
++-------------------------------+----------------+----------------------------------------------------------------------------------------------+-------------------------------------+
+| Health Conditions and Status  | `HighChol`     | History of high cholesterol                                                                  | Binary (0 = No, 1 = Yes)            |
++-------------------------------+----------------+----------------------------------------------------------------------------------------------+-------------------------------------+
+| Health Conditions and Status  | `CholCheck`    | Whether cholesterol has been checked within the past five years                              | Binary (0 = No, 1 = Yes)            |
++-------------------------------+----------------+----------------------------------------------------------------------------------------------+-------------------------------------+
+| Health Conditions and Status  | `Stroke`       | History of stroke                                                                            | Binary (0 = No, 1 = Yes)            |
++-------------------------------+----------------+----------------------------------------------------------------------------------------------+-------------------------------------+
+| Health Conditions and Status  | `HeartDisease` | History of coronary heart disease or myocardial infarction                                   | Binary (0 = No, 1 = Yes)            |
+|                               |                |                                                                                              |                                     |
+|                               | `orAttack`     |                                                                                              |                                     |
++-------------------------------+----------------+----------------------------------------------------------------------------------------------+-------------------------------------+
+| Health Conditions and Status  | `GenHlth`      | Self-reported general health                                                                 | Ordinal (1 = Excellent to 5 = Poor) |
++-------------------------------+----------------+----------------------------------------------------------------------------------------------+-------------------------------------+
+| Health Conditions and Status  | `MentHlth`     | Number of days of poor mental health in the past 30 days                                     | Discrete (0–30 days)                |
++-------------------------------+----------------+----------------------------------------------------------------------------------------------+-------------------------------------+
+| Health Conditions and Status  | `PhysHlth`     | Number of days of poor physical health in the past 30 days                                   | Discrete (0–30 days)                |
++-------------------------------+----------------+----------------------------------------------------------------------------------------------+-------------------------------------+
+| Health Conditions and Status  | `DiffWalk`     | Whether the individual has serious difficulty walking or climbing stairs                     | Binary (0 = No, 1 = Yes)            |
++-------------------------------+----------------+----------------------------------------------------------------------------------------------+-------------------------------------+
+| Healthcare Access             | `AnyHealth`    | Whether the individual has healthcare coverage                                               | Binary (0 = No, 1 = Yes)            |
+|                               |                |                                                                                              |                                     |
+|                               | `care`         |                                                                                              |                                     |
++-------------------------------+----------------+----------------------------------------------------------------------------------------------+-------------------------------------+
+| Healthcare Access             | `NoDocbcCost`  | Whether the individual could not visit a doctor due to cost in the past 12 months            | Binary (0 = No, 1 = Yes)            |
++-------------------------------+----------------+----------------------------------------------------------------------------------------------+-------------------------------------+
+| Demographic and Socioeconomic | `Sex`          | Sex of the respondent                                                                        | Binary (0 = Female, 1 = Male)       |
++-------------------------------+----------------+----------------------------------------------------------------------------------------------+-------------------------------------+
+| Demographic and Socioeconomic | `Age`          | Age category of the respondent                                                               | Ordinal (1–13)                      |
++-------------------------------+----------------+----------------------------------------------------------------------------------------------+-------------------------------------+
+| Demographic and Socioeconomic | `Education`    | Highest level of educational attainment                                                      | Ordinal (1–6)                       |
++-------------------------------+----------------+----------------------------------------------------------------------------------------------+-------------------------------------+
+| Demographic and Socioeconomic | `Income`       | Household income category                                                                    | Ordinal (1–8)                       |
++-------------------------------+----------------+----------------------------------------------------------------------------------------------+-------------------------------------+
+
+\endgroup
+
+## 3. Main research question
+
+**Research Question 1: Which factors are associated with diabetes, and how are these factors related to the likelihood of having diabetes?**
+
+This question uses Bayesian variable selection logistic regression to identify important predictors of diabetes and examine the direction and strength of their associations. I focus particularly on lifestyle behaviours such as smoking, physical activity, diet and alcohol consumption, while also considering demographic, socioeconomic and existing health conditions. The model allows me to assess these relationships while accounting for other factors and uncertainty in the estimates.
+
+**Research Question 2: Can distinct groups of US adults be identified based on their health conditions and lifestyle behaviours, and how does diabetes prevalence differ across these groups?**
+
+This question uses Bayesian Latent Class Analysis to identify and describe groups of individuals with similar patterns across 11 binary health and lifestyle indicators. I then compare the observed prevalence of diabetes or prediabetes across these groups to examine how it differs between individuals with different combinations of health conditions and lifestyle behaviours.
+
+# II. **Bayesian Variable Selection Logistic Regression**
+
+In this section, I use Bayesian variable selection logistic regression to identify the lifestyle, demographic, socioeconomic and medical factors associated with diabetes. Since the response variable is binary, logistic regression is appropriate for modelling the probability of having diabetes or prediabetes. However, including all predictors may increase model complexity, making it difficult to identify the most important factors. I therefore incorporate variable selection to determine which predictors should be included in the model.
+
+Specifically, I will include a binary inclusion indicator $z_j$ for each predictor to account for uncertainty in variable selection. All available covariates are considered, with BMI modelled using a third-degree polynomial (BMI, BMI² and BMI³) to allow for potential nonlinear relationships with diabetes.
+
+## **1. Model Specification**
+
+Let $Y_i$ denote the diabetes status of individual $i$, where $Y_i=1$ indicates diabetes or prediabetes and $Y_i=0$ indicates neither condition. We assume $Y_i\mid p_i\sim\operatorname{Bernoulli}(p_i)$, where $p_i=P(Y_i=1)$ is the probability that individual $i$ has diabetes or prediabetes.
+
+The relationship between this probability and the linear predictors is modelled using the logit link function:
+
+$\operatorname{logit}(p_i)
+=
+\log\left(\frac{p_i}{1-p_i}\right)
+=
+\beta_0+\sum_{j=1}^{p}z_j\beta_jx_{ij}$.
+
+In the following notation, $n$ is the number of individuals, $p$ is the number of predictor columns, and $x_{ij}$ is the value of predictor $j$ for individual $i$. $\beta_0$ is the intercept, $\beta_j$ is the regression coefficient for predictor $j$, and $z_j\in\{0,1\}$ determines whether the predictor is included in the model. When $z_j=1$, the predictor is included, while $z_j=0$ removes its contribution.
+
+The design matrix contains 47 predictor columns and 48 regression coefficients, including the intercept. Categorical ordinal variables such as general health, age, education and income are converted into dummy variables, with the first category used as the reference group. Each dummy variable has its own inclusion indicator, allowing the model to decide whether to include each category separately when compared with the reference group.
+
+The model also includes centred BMI and its quadratic and cubic terms to allow for a more flexible relationship between BMI and diabetes.
+
+Let $\eta_i=\beta_0+\sum_{j=1}^{47}z_j\beta_jx_{ij}$.
+
+The probability of diabetes or prediabetes can then be expressed as
+
+$p_i=\frac{\exp(\eta_i)}{1+\exp(\eta_i)}.$
+
+**Likelihood function**
+
+Assuming that observations are conditionally independent given the parameters, the likelihood function is
+
+$L(\boldsymbol{\beta},\mathbf z; \mathbf y,\mathbf X)
+=
+\prod_{i=1}^{n}
+p_i^{y_i}(1-p_i)^{1-y_i}$.
+
+Substituting the logistic function, where $p_i=\frac{\exp(\eta_i)}{1+\exp(\eta_i)}$ gives
+
+$L(\boldsymbol{\beta},\mathbf z; \mathbf y,\mathbf X)
+=
+\prod_{i=1}^{n}
+\left(
+\frac{e^{\eta_i}}{1+e^{\eta_i}}
+\right)^{y_i}
+\left(
+\frac{1}{1+e^{\eta_i}}
+\right)^{1-y_i}$.
+
+Combining the terms, the likelihood simplifies to
+
+$L(\boldsymbol{\beta},\mathbf z; \mathbf y,\mathbf X)
+=
+\prod_{i=1}^{n}
+\frac{\exp(y_i\eta_i)}
+{1+\exp(\eta_i)}$
+
+Taking the logarithm, the log-likelihood is
+
+$\ell(\boldsymbol{\beta},\mathbf z)
+=
+\sum_{i=1}^{n}
+\left[
+y_i\eta_i-\log(1+\exp(\eta_i))
+\right]$, where $\eta_i=\beta_0+\sum_{j=1}^{p}z_j\beta_jx_{ij}$
+
+This log-likelihood measures how well the model explains the observed diabetes outcomes. It is used when updating the inclusion indicators and regression coefficients during MCMC sampling.
+
+**Prior distributions**
+
+Each binary indicator is assigned an independent Bernoulli prior, $z_j\sim\operatorname{Bernoulli}(0.5)$, giving each predictor an equal prior probability of being included or excluded from the model a priori.
+
+The regression coefficients are given independent normal priors, $\beta_j\sim N(0,100)$, for $j=1,\ldots,p$, with the same prior assigned to the intercept, $\beta_0\sim N(0,100)$. These priors are centred at zero with a large variance, allowing both positive and negative coefficient values without strongly favouring either direction. They are intended to be weakly informative, allowing the observed data to play a major role in estimating the coefficients.
+
+Assuming independence between the priors, their joint distribution is
+
+$\begin{aligned}
+p(\boldsymbol{\beta},\mathbf z)
+&=p(\boldsymbol{\beta})p(\mathbf z)\propto
+\left[
+\prod_{j=0}^{p}
+\exp\left(-\frac{\beta_j^2}{200}\right)
+\right](0.5)^p.
+\end{aligned}$
+
+**Joint posterior distribution**
+
+Using Bayes’ theorem, the joint posterior distribution of the regression coefficients and inclusion indicators is
+
+$p(\boldsymbol{\beta},\mathbf z\mid\mathbf y,\mathbf X)
+\propto
+L(\boldsymbol{\beta},\mathbf z; \mathbf y,\mathbf X)
+p(\boldsymbol{\beta})p(\mathbf z)$.
+
+Substituting the likelihood and priors,
+
+$\begin{aligned}
+&p(\boldsymbol{\beta},\mathbf z\mid\mathbf y,\mathbf X) \propto
+\left[
+\prod_{i=1}^{n}
+\frac{\exp(y_i\eta_i)}
+{1+\exp(\eta_i)}
+\right]
+\left[
+\prod_{j=0}^{p}
+\exp\left(-\frac{\beta_j^2}{200}\right)
+\right]
+(0.5)^p.
+\end{aligned}$
+
+Here, the first term is the likelihood of the observed outcomes, while the remaining are the prior distributions of the regression coefficients and binary indicators.
+
+Since the conditional posterior distribution of $\boldsymbol{\beta}$ cannot be sampled from directly using a standard distribution, I use a Metropolis–Hastings within Gibbs algorithm to obtain posterior samples.
+
+## **2. MCMC Algorithm: Metropolis–Hastings Within Gibbs**
+
+Because the conditional posterior distributions of the regression coefficients do not have standard forms that can be sampled directly, I use a Metropolis–Hastings within Gibbs algorithm to obtain posterior samples of $\boldsymbol{\beta}$ and $\mathbf z.$
+
+I first set the initial values of these regression coefficients using the maximum likelihood estimates from a frequentist logistic regression fitted with all predictors: $\boldsymbol{\beta}^{(0)}
+=
+\widehat{\boldsymbol{\beta}}_{\mathrm{MLE}}$. All binary indicators are initially set to one: $z_j^{(0)}=1,\ j=1,\ldots,p$. The estimated covariance matrix $\widehat{\Sigma}_{\beta}$ from the frequentist logistic regression is used to construct the proposal distributions for the Metropolis–Hastings updates.
+
+At each iteration $s$, the algorithm goes as follows:
+
+**Step 1: Update the binary indicators** $\mathbf z$
+
+At each iteration $s$, the binary indicators are updated one at a time using Gibbs sampling, with predictors visited in random order. Since the regression coefficients are updated after the binary indicators, their values from the previous iteration, $\boldsymbol{\beta}^{(s-1)}$, are used.
+
+For each predictor $j$, I compare the log-likelihood under two possible settings: $z_j=1$, where the predictor is included, and $z_j=0$, where it is excluded. The regression coefficients are taken from iteration $s-1$, while the other inclusion indicators are kept at their most recently updated values.
+
+Let $\ell_1$ and $\ell_0$ denote the log-likelihood when predictor j is included $z_j=1$ and excluded $z_j=0$, respectively:
+
+$\ell_1=\ell(\boldsymbol{\beta}^{(s-1)},\mathbf z^{(1)}),
+\qquad
+\ell_0=\ell(\boldsymbol{\beta}^{(s-1)},\mathbf z^{(0)})$,
+
+where $\mathbf z^{(1)}$ and $\mathbf z^{(0)}$ are the inclusion indicator vectors with $z_j$ set to 1 and 0, respectively, while all other indicators remain at their current values.
+
+Since each predictor has a prior probability of 0.5 of being included, its conditional probability of inclusion is
+
+$\begin{aligned}
+&P(z_j=1\mid\boldsymbol{\beta}^{(s-1)},\mathbf z_{-j},\mathbf Y,\mathbf X)\\[6pt]
+&=\frac{
+L(\boldsymbol{\beta}^{(s-1)},\mathbf z^{(1)})P(z_j=1)
+}{
+L(\boldsymbol{\beta}^{(s-1)},\mathbf z^{(1)})P(z_j=1)
++
+L(\boldsymbol{\beta}^{(s-1)},\mathbf z^{(0)})P(z_j=0)
+}\\[8pt]
+&=\frac{0.5\exp(\ell_1)}
+{0.5\exp(\ell_1)+0.5\exp(\ell_0)}\\[6pt]
+&=\frac{\exp(\ell_1)}
+{\exp(\ell_1)+\exp(\ell_0)}\\[6pt]
+&=\frac{1}{1+\exp(\ell_0-\ell_1)}.
+\end{aligned}$
+
+The updated binary indicator is then sampled from
+
+$z_j^{(s)} \sim\operatorname{Bernoulli} \left(P(z_j=1\mid\boldsymbol{\beta}^{(s-1)},\mathbf z_{-j},\mathbf y,\mathbf X)\right)$.\
+
+This process is repeated for all 47 inclusion indicators, using the most recently updated values as each predictor is considered.
+
+**Step 2: Update the regression coefficients** $\boldsymbol{\beta}$
+
+Given the current binary indicators $\mathbf z^{(s)}$, the regression coefficients, including the intercept, are updated jointly using a multivariate normal proposal distribution.
+
+At iteration $s$, a candidate coefficient vector $\boldsymbol{\beta}^{*}$ is generated from
+
+$\boldsymbol{\beta}^* \sim N_{p+1} \left( \boldsymbol{\beta}^{(s-1)}, k\widehat{\Sigma}_{\beta} \right)$
+
+where $\widehat{\Sigma}_{\beta}$ is the estimated covariance matrix obtained from the frequentist logistic regression, and $k>0$ is a tuning constant controlling the proposal variance.
+
+Since the proposal distribution is symmetric, the proposal terms cancel in the Metropolis–Hastings acceptance ratio. Using the independent $N(0,100)$ priors gives :
+
+$r=\frac{L(\boldsymbol{\beta}^*,\mathbf z^{(s)})}{L(\boldsymbol{\beta}^{(s-1)},\mathbf z^{(s)})}\times\frac{\prod_{j=0}^{p}\exp\left(-\frac{(\beta_j^*)^2}{200}\right)}{\prod_{j=0}^{p}\exp\left(-\frac{(\beta_j^{(s-1)})^2}{200}\right)}=\frac{L(\boldsymbol{\beta}^*,\mathbf z^{(s)})}{L(\boldsymbol{\beta}^{(s-1)},\mathbf z^{(s)})}\times\exp\left[-\frac{1}{200}\sum_{j=0}^{p}\left((\beta_j^*)^2-(\beta_j^{(s-1)})^2\right)\right]$
+
+Taking logarithm give:
+
+$\begin{aligned}
+\log r
+={}&
+\ell(\boldsymbol{\beta}^*,\mathbf z^{(s)})
+-\ell(\boldsymbol{\beta}^{(s-1)},\mathbf z^{(s)})-\frac{1}{200}
+\sum_{j=0}^{p}
+\left[
+(\beta_j^*)^2-
+(\beta_j^{(s-1)})^2
+\right].
+\end{aligned}$
+
+The proposed coefficient vector is accepted with probability $\alpha=\min(1,r)$. To implement this, I generate $u\sim\operatorname{Uniform}(0,1)$ and accept the proposal if $\log(u)<\log r$. If accepted, I set $\boldsymbol{\beta}^{(s)}=\boldsymbol{\beta}^*$. Otherwise, I retain the coefficients from the previous iteration: $\boldsymbol{\beta}^{(s)}=\boldsymbol{\beta}^{(s-1)}$. The tuning constant $k$ is adjusted to obtain an acceptance rate between 20% and 50%.
+
+**Step 3: Repeat and obtain posterior samples**
+
+Steps 1 and 2 are repeated for 50,000 iterations using one MCMC chain. The first 10,000 iterations are discarded as burn-in, and every 10th subsequent iteration retained, resulting in 4,000 posterior samples.
+
+The retained samples are used to estimate posterior inclusion probabilities, regression coefficients and 95% credible intervals. Trace plots, autocorrelation plots and effective sample sizes are used to assess convergence and autocorrelation of the MCMC chain.
+
+The R code used to implement the algorithm is provided in the Appendix.
+
+**Posterior Inclusion Probabilities and Effective Regression Coefficients**
+
+To assess the importance of each predictor, I calculate its posterior inclusion probability (PIP)
+
+$\widehat{\operatorname{PIP}}_j
+=
+\frac{1}{S}
+\sum_{s=1}^{S}z_j^{(s)}.$
+
+where $S = 4000$ is the number of samples and $z_j^{(s)}$ is the value of the binary indicator for predictor $j$ at iteration $s$. A higher PIP indicates stronger posterior support for including that predictor in the model.
+
+To understand how each predictor is associated with diabetes, I also calculate its effective regression coefficient for each posterior sample,:
+
+$\widetilde{\beta}_j^{(s)}
+=z_j^{(s)}\beta_j^{(s)}$.
+
+The posterior mean of this coefficient is estimated as
+
+$\widehat{E}(\tilde{\beta}_j\mid\mathbf Y,\mathbf X)
+=
+\frac{1}{S}
+\sum_{s=1}^{S}
+z_j^{(s)}\beta_j^{(s)}.$
+
+When a predictor is excluded, its effective coefficient is zero. This allows the posterior estimates to account for uncertainty about whether each predictor should be included in the model.
+
+```{r}
+#| label: feature engineering
+#| echo: false
+#| cache: true
+diabetes <- read.csv('diabetes_binary_health_indicators_BRFSS2015.csv')
+y <- as.integer(diabetes$Diabetes_binary)
+diabetes$BMI_c <- diabetes$BMI - mean(diabetes$BMI)
+diabetes$BMI2 <- diabetes$BMI_c^2
+diabetes$BMI3 <- diabetes$BMI_c^3
+diabetes$GenHlth <- factor(diabetes$GenHlth)
+diabetes$Age <- factor(diabetes$Age)
+diabetes$Education <- factor(diabetes$Education)
+diabetes$Income <- factor(diabetes$Income)
+diabetes$Diabetes_binary <- NULL
+diabetes$BMI <- NULL
+X <- model.matrix(~ ., data = diabetes)
+X <- X[, -1]
+X[, "BMI_c"] <- scale(X[, "BMI_c"])
+X[, "BMI2"] <- scale(X[, "BMI2"])
+X[, "BMI3"] <- scale(X[, "BMI3"])
+n <- nrow(X)
+p <- ncol(X)
+```
+
+```{r}
+#| label: MAIN MCMC CODE
+#| echo: false
+#| cache: true
+#| results: false
+library(MASS)
+library(coda)
+set.seed(1)
+
+X <- as.matrix(X)
+p <- ncol(X)
+
+fit <- glm(y ~ X, family = binomial())
+beta <- as.numeric(coef(fit))
+Sigma <- vcov(fit)
+z <- rep(1, p)
+
+log_likelihood <- function(eta) {
+sum(y * eta - pmax(eta, 0) - log1p(exp(-abs(eta))))
+}
+
+S <- 50000
+burnin <- 10000
+k <- 0.03
+
+beta_samples <- matrix(0, S, p + 1)
+z_samples <- matrix(0, S, p)
+
+colnames(beta_samples) <- c("Intercept", colnames(X))
+colnames(z_samples) <- colnames(X)
+
+accepted <- 0
+
+eta <- as.numeric(beta[1] + X %*% (beta[-1] * z))
+logL <- log_likelihood(eta)
+
+for (s in 1:S) {
+
+for (j in sample.int(p)) {
+
+contribution <- X[, j] * beta[j + 1]
+
+if (z[j] == 0) {
+eta_new <- eta + contribution
+logL_new <- log_likelihood(eta_new)
+prob <- plogis(logL_new - logL)
+} else {
+eta_new <- eta - contribution
+logL_new <- log_likelihood(eta_new)
+prob <- plogis(logL - logL_new)
+}
+
+z_new <- rbinom(1, 1, prob)
+
+if (z_new != z[j]) {
+z[j] <- z_new
+eta <- eta_new
+logL <- logL_new
+}
+
+}
+
+beta_new <- as.numeric(mvrnorm(1, beta, k * Sigma))
+eta_new <- as.numeric(beta_new[1] + X %*% (beta_new[-1] * z))
+logL_new <- log_likelihood(eta_new)
+
+log_r <- logL_new - logL - sum(beta_new^2 - beta^2) / 200
+
+if (log(runif(1)) < log_r) {
+beta <- beta_new
+eta <- eta_new
+logL <- logL_new
+accepted <- accepted + 1
+}
+
+beta_samples[s, ] <- beta
+z_samples[s, ] <- z
+
+if (s %% 100 == 0) {
+cat("Iteration:", s, "/", S, "\n")
+}
+
+}
+
+```
+
+## **3. Model Diagnostics**
+
+The Metropolis–Hastings within Gibbs algorithm was run for 50,000 iterations, with the first 10,000 discarded as burn-in and every 10th subsequent iteration retained, resulting in 4,000 posterior samples. Before interpreting the results, I assessed the chain’s convergence and autocorrelation or mixing using trace plots, autocorrelation functions (ACF) and effective sample sizes (ESS).
+
+**Metropolis–Hastings Acceptance Rate and Tuning**
+
+I initially set the tuning constant to $k=1$, which gave a very low acceptance rate of 0.76%, suggesting that the proposed changes to the regression coefficients were too large and were often rejected. Reducing $k$ to 0.01 increased the acceptance rate to 54.23%. After trying several values, I chose $k=0.03$, which gave an acceptance rate of 31.55% and was used for the final MCMC run.
+
+```{r}
+#| echo: true
+#| cache: true
+acceptance_rate <- accepted / S
+cat("MH acceptance rate:", acceptance_rate, "\n")
+```
+
+**Trace Plots and Posterior Inclusion Probability**
+
+```{r}
+#| fig-cap: "Posterior inclusion probabilities for the 47 predictors. The red dashed line indicate a threshold of 0.5."
+#| echo: false
+#| cache: true
+#| fig-height: 4
+#| fig-width: 12
+z_post <- z_samples[seq(burnin + 1, S, by = 10), ]
+pip <- sort(colMeans(z_post), decreasing = TRUE)
+
+barplot(pip, main = "Posterior Inclusion Probabilities", ylab = "Probability", ylim = c(0, 1), las = 2, cex.names = 0.7)
+
+abline(h = 0.5, col = "red", lty = 2)
+```
+
+Posterior inclusion probability (PIP) were calculated from the 4,000 retained MCMC samples. Most predictors have PIP close to 1, showing strong posterior support for their inclusion. In contrast, Smoker, Fruits and NoDocbcCost have relatively low PIP of 0.007, 0.393 and 0.073, respectively. Some categories of Education (levels 3, 4 and 5), Income (level 2) and Age (level 2) also have PIP below 0.5, showing weaker support for their inclusion.
+
+The full set of trace plots is provided in the Appendix. Figure 2 below shows the trace plots of the inclusion indicators $z_j$, regression coefficients $\beta_j$, and effective coefficients $z_j\beta_j$ for Smoker, Fruits and NoDocbcCost. We can see that although their regression coefficients fluctuate across iterations, their inclusion indicators are often zero, particularly for Smoker and NoDocbcCost. As a result, their effective coefficients remain at zero for much of the sampling period. Fruits is included more frequently, but its effective coefficient also returns to zero whenever the predictor is excluded. These patterns are consistent with their relatively low PIP and show how variable selection affects the estimated coefficients.
+
+```{r}
+#| echo: false
+#| cache: true
+#| fig-cap: "Trace plots of Smoker, Fruits, and NoDocbcCost."
+#| fig-height: 6
+#| fig-width: 12
+#| fig-align: center
+keep <- seq(burnin + 1, S, by = 10)
+beta_post <- beta_samples[keep, ]
+z_post <- z_samples[keep, ]
+par(mfrow = c(3, 3))
+
+# Smor
+plot(z_post[, "Smoker"], type = "l", main = "Smoker: z")
+plot(beta_post[, "Smoker"], type = "l", main = "Smoker: beta")
+plot(z_post[, "Smoker"] * beta_post[, "Smoker"],
+     type = "l", main = "Smoker: z*beta")
+
+# Fruits
+plot(z_post[, "Fruits"], type = "l", main = "Fruits: z")
+plot(beta_post[, "Fruits"], type = "l", main = "Fruits: beta")
+plot(z_post[, "Fruits"] * beta_post[, "Fruits"],
+     type = "l", main = "Fruits: z*beta")
+
+# NoDocbcCost
+plot(z_post[, "NoDocbcCost"], type = "l", main = "NoDocbcCost: z")
+plot(beta_post[, "NoDocbcCost"], type = "l", main = "NoDocbcCost: beta")
+plot(z_post[, "NoDocbcCost"] * beta_post[, "NoDocbcCost"],
+     type = "l", main = "NoDocbcCost: z*beta")
+```
+
+Similar patterns were observed for Age2 (25–29 years), Education3 (high school without graduation), Education5 (some college or technical education), and Income2–4 (annual household income between \$10,000 and \$24,999). Their regression coefficients fluctuated considerably, while their inclusion indicators remained at zero for long periods, indicating that these predictors were often excluded from the model.
+
+```{r}
+#| echo: false
+#| cache: true
+#| fig-height: 8
+#| fig-width: 14
+#| fig-align: center
+#| fig-cap: "Trace plots of some categories of age, education and income."
+par(mfrow = c(6, 3), mar = c(3, 3, 2, 1))
+plot(z_post[, "Age2"], type = "l", main = "Age2: z")
+plot(beta_post[, "Age2"], type = "l", main = "Age2: beta")
+plot(z_post[, "Age2"] * beta_post[, "Age2"],
+     type = "l", main = "Age2: z*beta")
+plot(z_post[, "Education3"], type = "l", main = "Education3: z")
+plot(beta_post[, "Education3"], type = "l", main = "Education3: beta")
+plot(z_post[, "Education3"] * beta_post[, "Education3"],
+     type = "l", main = "Education3: z*beta")
+
+plot(z_post[, "Education5"], type = "l", main = "Education5: z")
+plot(beta_post[, "Education5"], type = "l", main = "Education5: beta")
+plot(z_post[, "Education5"] * beta_post[, "Education5"],
+     type = "l", main = "Education5: z*beta")
+
+plot(z_post[, "Income2"], type = "l", main = "Income2: z")
+plot(beta_post[, "Income2"], type = "l", main = "Income2: beta")
+plot(z_post[, "Income2"] * beta_post[, "Income2"],
+     type = "l", main = "Income2: z*beta")
+
+plot(z_post[, "Income3"], type = "l", main = "Income3: z")
+plot(beta_post[, "Income3"], type = "l", main = "Income3: beta")
+plot(z_post[, "Income3"] * beta_post[, "Income3"],
+     type = "l", main = "Income3: z*beta")
+
+plot(z_post[, "Income4"], type = "l", main = "Income4: z")
+plot(beta_post[, "Income4"], type = "l", main = "Income4: beta")
+plot(z_post[, "Income4"] * beta_post[, "Income4"],
+     type = "l", main = "Income4: z*beta")
+par(mfrow = c(1, 1))
+```
+
+In contrast, HighBP, HighChol and GenHlth2 showed more stable trace plots, with their inclusion indicators remaining at one throughout the retained iterations. Their regression coefficients fluctuated around relatively constant values, with no clear trends or major shifts. These patterns are consistent with their high PIPs, indicating strong posterior support for their inclusion in the model.
+
+```{r}
+#| echo: false
+#| cache: true
+#| fig-height: 6
+#| fig-width: 12
+#| fig-cap: "Trace plots for HighBP, HighChol and GenHlth2."
+keep <- seq(burnin + 1, S, by = 10)
+beta_post <- beta_samples[keep, ]
+z_post <- z_samples[keep, ]
+par(mfrow = c(3, 3))
+plot(z_post[, "HighBP"], type = "l",
+     main = "HighBP: z", ylim = c(0, 1))
+plot(beta_post[, "HighBP"], type = "l",
+     main = "HighBP: beta")
+plot(z_post[, "HighBP"] * beta_post[, "HighBP"],
+     type = "l", main = "HighBP: z*beta")
+
+plot(z_post[, "HighChol"], type = "l",
+     main = "HighChol: z", ylim = c(0, 1))
+
+plot(beta_post[, "HighChol"], type = "l",
+     main = "HighChol: beta")
+
+plot(z_post[, "HighChol"] * beta_post[, "HighChol"],
+     type = "l", main = "HighChol: z*beta")
+
+plot(z_post[, "GenHlth2"], type = "l",
+     main = "GenHlth2: z", ylim = c(0, 1))
+
+plot(beta_post[, "GenHlth2"], type = "l",
+     main = "GenHlth2: beta")
+
+plot(z_post[, "GenHlth2"] * beta_post[, "GenHlth2"],
+     type = "l", main = "GenHlth2: z*beta")
+par(mfrow = c(1, 1))
+```
+
+**Autocorrelation Functions and Effective Sample Sizes**
+
+To examine the dependence between successive MCMC samples, I used autocorrelation functions (ACF) and effective sample sizes (ESS). As shown in Table 1, despite retaining 4,000 posterior samples after thinning, the median ESS was only 83.79 for the regression coefficients $\boldsymbol{\beta}$, 132.19 for the inclusion indicators $\mathbf z$, and 89.95 for the effective coefficients $\mathbf z\boldsymbol{\beta}$.
+
+The minimum ESS was low for the regression coefficients $\boldsymbol{\beta}$ (1.14), inclusion indicators $\mathbf z$ (8.95), and effective coefficients $\mathbf z\boldsymbol{\beta}$ (18.32), indicating strong dependence between MCMC samples for some parameters. For $\mathbf z$, the ESS was calculated only for indicators that changed between inclusion and exclusion during sampling, since indicators that remained constant could not be calculated for autocorrelation.
+
+These results suggest that the dependence between samples varied considerably across predictors, with some posterior estimates containing much less information than 4,000 independent draws.
+
+```{r}
+#| echo: false
+#| cache: true
+library(coda)
+
+keep <- seq(burnin + 1, S, by = 10)
+beta_post <- beta_samples[keep, , drop = FALSE]
+z_post <- z_samples[keep, , drop = FALSE]
+gamma_post <- beta_post[, -1, drop = FALSE] * z_post
+ESS_beta <- effectiveSize(as.mcmc(beta_post))
+varying <- apply(z_post, 2, sd) > 0
+ESS_z <- effectiveSize(as.mcmc(z_post[, varying, drop = FALSE]))
+ESS_gamma <- effectiveSize(as.mcmc(gamma_post))
+ess_summary <- data.frame(
+  Diagnostic = c("Minimum ESS", "Median ESS", "Maximum ESS"),
+  Beta = c(min(ESS_beta), median(ESS_beta), max(ESS_beta)),
+  Z = c(min(ESS_z), median(ESS_z), max(ESS_z)),
+  Effective_Beta = c(min(ESS_gamma), median(ESS_gamma), max(ESS_gamma))
+)
+ess_summary[, -1] <- round(ess_summary[, -1], 2)
+knitr::kable(
+  ess_summary,
+  caption = "Summary of Effective Sample Sizes (ESS)",
+  digits = 2,
+  row.names = FALSE
+)
+```
+
+```{r}
+#| echo: false
+#| cache: true
+#| fig-align: center
+#| fig-height: 10
+#| fig-width: 14
+#| fig-cap: Autocorrelation functions (ACF) HighBP, HighChol, Smoker, and NoDocbcCost.
+beta_post <- beta_samples[(burnin + 1):S, ]
+z_post <- z_samples[(burnin + 1):S, ]
+variables <- c("HighBP", "HighChol", "Smoker", "NoDocbcCost")
+par(mfrow = c(4, 2))
+for (v in variables) {
+  j <- which(colnames(z_post) == v)
+  x <- beta_post[, j + 1]
+  if (sd(x) > 0) {
+    acf(x, lag.max = 100,
+        main = paste(v, ": beta"))
+  } else {
+    plot.new()
+    title(main = paste(v, ": beta (constant)"))
+  }
+  x <- z_post[, j] * beta_post[, j + 1]
+  if (sd(x) > 0) {
+    acf(x, lag.max = 100,
+        main = paste(v, ": z*beta"))
+  } else {
+    plot.new()
+    title(main = paste(v, ": z*beta (constant)"))
+  }
+}
+par(mfrow = c(1, 1))
+```
+
+The full set of ACF plots is provided in the Appendix. For HighBP, HighChol, Smoker and NoDocbcCost, the autocorrelation of the regression coefficients remained high even at lag 100, indicating strong dependence between samples even after thinning. The effective coefficients $z\beta$ of important variables such as HighBP and HighChol showed similarly slow decrease in autocorrelation. In contrast, autocorrelation decreased more quickly for the effective coefficients of Smoker and NoDocbcCost, as these predictors were rarely included in the model and their effective coefficients were zero for most iterations.
+
+These results shows that the MCMC samples were strongly correlated, which may affect the reliability of the posterior estimates. Running the algorithm for more iterations could help address this issue. To see whether removing predictors with low PIP would actually improve the MCMC diagnostics, I refitted the model and ran the MCMC chain again after excluding Smoker, Fruits and NoDocbcCost. All categories of Age, Education and Income were retained to keep these categorical variables together, leaving 44 predictors in the reduced model.
+
+**Refitting the Model with Fewer Predictors**
+
+After discussing the results with the course convenor, I decided to rerun the MCMC algorithm without Smoker, Fruits and NoDocbcCost, which had low posterior inclusion probabilities (PIP), to see whether removing these predictors would actually improve the MCMC diagnostics, especially the autocorrelation between MCMC samples. All categories of Age, Education and Income were retained to keep these categorical variables together.
+
+The reduced model contained 44 predictors and was run for 50,000 iterations using the same proposal scaling factor $k=0.03$. As before, the first 10,000 iterations were discarded as burn-in, and every 10th remaining sample was retained, giving 4,000 posterior samples. Apart from removing the three predictors, the MCMC algorithm and implementation remained the same.
+
+\begingroup\small
+
++----------------------------------+-----------------------------------------------------------------------------------------------------+
+| **Category**                     | **Predictors to retain**                                                                            |
++==================================+=====================================================================================================+
+| **Health Conditions and Status** | HighBP, HighChol, CholCheck, Stroke, HeartDiseaseorAttack, GenHlth2–5, MentHlth, PhysHlth, DiffWalk |
++----------------------------------+-----------------------------------------------------------------------------------------------------+
+| **Lifestyle**                    | HvyAlcoholConsump, PhysActivity, Veggies                                                            |
++----------------------------------+-----------------------------------------------------------------------------------------------------+
+| **Demographic**                  | Sex, Age2–13, Education2–6, Income2–8                                                               |
++----------------------------------+-----------------------------------------------------------------------------------------------------+
+| **BMI**                          | BMI_c, BMI2, BMI3                                                                                   |
++----------------------------------+-----------------------------------------------------------------------------------------------------+
+| **Healthcare access**            | AnyHealthcare                                                                                       |
++----------------------------------+-----------------------------------------------------------------------------------------------------+
+
+\endgroup
+
+```{r}
+#| echo: false
+#| cache: true
+#| results: false
+library(coda)
+library(MASS)
+set.seed(1)
+
+X_reduced <- X[, !colnames(X) %in% c("Smoker", "Fruits", "NoDocbcCost"), drop = FALSE]
+
+X_reduced <- as.matrix(X_reduced)
+p <- ncol(X_reduced)
+
+fit <- glm(y ~ X_reduced, family = binomial())
+beta <- as.numeric(coef(fit))
+Sigma <- vcov(fit)
+z <- rep(1, p)
+
+log_likelihood <- function(eta) {
+sum(y * eta - pmax(eta, 0) - log1p(exp(-abs(eta))))
+}
+
+S <- 50000
+burnin <- 10000
+k <- 0.03
+
+beta_samples_reduced <- matrix(0, S, p + 1)
+z_samples_reduced <- matrix(0, S, p)
+
+colnames(beta_samples_reduced) <- c("Intercept", colnames(X_reduced))
+colnames(z_samples_reduced) <- colnames(X_reduced)
+
+accepted <- 0
+
+eta <- as.numeric(beta[1] + X_reduced %*% (beta[-1] * z))
+logL <- log_likelihood(eta)
+
+for (s in 1:S) {
+
+for (j in sample.int(p)) {
+
+contribution <- X_reduced[, j] * beta[j + 1]
+
+if (z[j] == 0) {
+eta_new <- eta + contribution
+logL_new <- log_likelihood(eta_new)
+prob <- plogis(logL_new - logL)
+} else {
+eta_new <- eta - contribution
+logL_new <- log_likelihood(eta_new)
+prob <- plogis(logL - logL_new)
+}
+
+z_new <- rbinom(1, 1, prob)
+
+if (z_new != z[j]) {
+z[j] <- z_new
+eta <- eta_new
+logL <- logL_new
+}
+
+}
+
+beta_new <- as.numeric(mvrnorm(1, beta, k * Sigma))
+eta_new <- as.numeric(beta_new[1] + X_reduced %*% (beta_new[-1] * z))
+logL_new <- log_likelihood(eta_new)
+
+log_r <- logL_new - logL - sum(beta_new^2 - beta^2) / 200
+
+if (log(runif(1)) < log_r) {
+beta <- beta_new
+eta <- eta_new
+logL <- logL_new
+accepted <- accepted + 1
+}
+
+beta_samples_reduced[s, ] <- beta
+z_samples_reduced[s, ] <- z
+
+if (s %% 100 == 0) {
+cat("Iteration:", s, "/", S, "\n")
+}
+
+}
+
+cat("Acceptance rate:", accepted / S, "\n")
+```
+
+The reduced model had an MH acceptance rate of 26%, which was within a reasonable range.
+
+```{r}
+#| echo: false
+#| cache: true
+#| fig-width: 12
+#| fig-height: 5
+#| fig-cap: Posterior inclusion probabilities for the 44 predictors in the reduced model. The red dashed line indicates a threshold of 0.5.
+z_post <- z_samples_reduced[seq(burnin + 1, S, by = 10), ]
+pip <- sort(colMeans(z_post), decreasing = TRUE)
+
+barplot(pip, las = 2, ylim = c(0, 1),
+        main = "PIP: Reduced Model",
+        ylab = "PIP", cex.names = 0.7)
+
+abline(h = 0.5, col = "red", lty = 2)
+```
+
+The posterior inclusion probabilities from the reduced model show a similar pattern to those from the original model. Most predictors still have PIP close to 1, while some categories of Education, Age and Income continue to have relatively low PIP. In particular, Education3, Education5, Age2 and some Income categories remain below the 0.5 threshold. This suggests that removing Smoker, Fruits and NoDocbcCost did not substantially change which predictors were more likely to be included in the model.
+
+However, MentHlth had a PIP close to 0, showing that it was rarely included in the model. As shown in the trace plot below, although its regression coefficient continued to fluctuate, the inclusion indicator $z$ remained at 0, so the effective coefficient $z\beta$ was zero throughout the retained samples. In comparison, some variables such as HighBP and HighChol were included in every retained iteration, with their binary indicators remaining at 1. Their regression coefficients fluctuated around relatively stable values without any clear trends or major shifts, showing more stable sampling than MentHlth.
+
+```{r}
+#| fig-width: 10
+#| fig-height: 4
+#| fig-align: center
+#| echo: false
+#| cache: true
+keep <- seq(burnin + 1, S, by = 10)
+beta_post <- beta_samples_reduced[keep, ]
+z_post <- z_samples_reduced[keep, ]
+par(mfrow = c(3, 3), mar = c(3, 4, 3, 1))
+
+plot(z_post[, "MentHlth"], type = "l", main = "MentHlth: z")
+plot(beta_post[, "MentHlth"], type = "l", main = "MentHlth: beta")
+plot(z_post[, "MentHlth"] * beta_post[, "MentHlth"],
+     type = "l", main = "MentHlth: z*beta")
+
+plot(z_post[, "HighBP"], type = "l", main = "HighBP: z")
+plot(beta_post[, "HighBP"], type = "l", main = "HighBP: beta")
+plot(z_post[, "HighBP"] * beta_post[, "HighBP"],
+     type = "l", main = "HighBP: z*beta")
+
+plot(z_post[, "HighChol"], type = "l", main = "HighChol: z")
+plot(beta_post[, "HighChol"], type = "l", main = "HighChol: beta")
+plot(z_post[, "HighChol"] * beta_post[, "HighChol"],
+     type = "l", main = "HighChol: z*beta")
+
+# Reset layout
+par(mfrow = c(1, 1))
+```
+
+```{r}
+#| echo: false
+#| cache: true
+library(coda)
+keep <- seq(burnin + 1, S, by = 10)
+beta_post <- beta_samples_reduced[keep, ]
+z_post <- z_samples_reduced[keep, ]
+gamma_post <- beta_post[, -1] * z_post
+ESS_beta <- effectiveSize(as.mcmc(beta_post))
+varying <- apply(z_post, 2, sd) > 0
+ESS_z <- effectiveSize(as.mcmc(z_post[, varying, drop = FALSE]))
+ESS_gamma <- effectiveSize(as.mcmc(gamma_post))
+ess_summary <- data.frame(
+  Diagnostic = c("Minimum ESS", "Median ESS", "Maximum ESS"),
+  Beta = c(min(ESS_beta), median(ESS_beta), max(ESS_beta)),
+  Z = c(min(ESS_z), median(ESS_z), max(ESS_z)),
+  Effective_Beta = c(min(ESS_gamma), median(ESS_gamma), max(ESS_gamma))
+)
+ess_summary[, -1] <- round(ess_summary[, -1], 2)
+knitr::kable(
+  ess_summary,
+  caption = "Effective Sample Sizes for the Reduced Model After Thinning"
+)
+```
+
+```{r}
+#| label: fig-reduced-acf
+#| fig-cap: "ACF plots for selected predictors after thinning."
+#| fig-width: 12
+#| fig-height: 6
+#| echo: false
+
+library(coda)
+keep <- seq(burnin + 1, S, by = 10)
+beta_post <- beta_samples_reduced[keep, ]
+z_post <- z_samples_reduced[keep, ]
+gamma_post <- beta_post[, -1] * z_post
+par(mfrow = c(3, 2), mar = c(3, 4, 3, 1))
+
+# HighBP
+acf(beta_post[, "HighBP"], lag.max = 100,
+    main = "HighBP: beta")
+acf(gamma_post[, "HighBP"], lag.max = 100,
+    main = "HighBP: z*beta")
+
+# HighChol
+acf(beta_post[, "HighChol"], lag.max = 100,
+    main = "HighChol: beta")
+acf(gamma_post[, "HighChol"], lag.max = 100,
+    main = "HighChol: z*beta")
+
+# CholCheck
+acf(beta_post[, "CholCheck"], lag.max = 100,
+    main = "CholCheck: beta")
+acf(gamma_post[, "CholCheck"], lag.max = 100,
+    main = "CholCheck: z*beta")
+
+par(mfrow = c(1, 1))
+```
+
+The ESS and ACF show that removing the three predictors with low PIP improved the MCMC diagnostics on autocorrelation of MCMC samples to some extent, although substantial autocorrelation remained. As shown in Table 2, the median ESS was 70.99 for the regression coefficients $\boldsymbol{\beta}$ and 77.2 for the effective coefficients $z\beta$, despite retaining 4,000 samples after thinning. The ACF plots in Figure 7 show that autocorrelation decreased more quickly than in the original model, particularly for HighBP and CholCheck. However, those predictors still showed noticeable autocorrelation even at lag 100.
+
+Removing the three predictors appeared to improve the independence between MCMC samples, but the low ESS values and the ACF plots suggest that the problem was not fully addresses. I decided not to make further changes to the model and instead acknowledge the remaining autocorrelation as a limitation of this analysis, as it may affect the reliability of the posterior estimates and variable selection results.
+
+## **4. Posterior Coefficient Estimates and Interpretation**
+
+In this section, I discuss the posterior coefficient estimates from the reduced model and their relationships with the likelihood of having diabetes or prediabetes. I exclude MentHlth because its PIP was zero, along with Smoker, Fruits and NoDocbcCost, which were removed earlier. To make the results easier to follow, I group the remaining predictors into categories and discuss their associations with diabetes or prediabetes.
+
+**1. Lifestyle and Behavioural Factors**
+
+```{r}
+#| echo: false
+#| cache: true
+keep <- seq(burnin + 1, S, by = 10)
+beta_post <- beta_samples_reduced[keep, ]
+z_post <- z_samples_reduced[keep, ]
+gamma_post <- beta_post[, -1] * z_post
+```
+
+```{r}
+#| echo: false
+#| cache: true
+lifestyle <- gamma_post[, c("PhysActivity",
+                           "Veggies",
+                           "HvyAlcoholConsump")]
+
+Mean <- colMeans(lifestyle)
+SD <- apply(lifestyle, 2, sd)
+Lower_95 <- apply(lifestyle, 2, quantile, 0.025)
+Upper_95 <- apply(lifestyle, 2, quantile, 0.975)
+Odds_Ratio <- exp(Mean)
+table1 <- data.frame(
+  Predictor = colnames(lifestyle),
+  Mean = round(Mean, 3),
+  SD = round(SD, 3),
+  Lower_95 = round(Lower_95, 3),
+  Upper_95 = round(Upper_95, 3),
+  Odds_Ratio = round(Odds_Ratio, 3)
+)
+
+knitr::kable(table1,
+             caption = "Posterior Estimates: Lifestyle and Behavioural Factors")
+```
+
+```{r}
+#| echo: false
+#| cache: true
+#| fig-align: center
+#| fig-width: 10
+#| fig-height: 3
+#| fig-cap: Posterior distributions of the effective coefficients for physical activity, vegetable consumption and heavy alcohol consumption.
+par(mfrow = c(1, 3))
+
+plot(density(lifestyle[, "PhysActivity"]),
+     main = "Physical Activity",
+     xlab = "Effective coefficient")
+
+plot(density(lifestyle[, "Veggies"]),
+     main = "Vegetable Consumption",
+     xlab = "Effective coefficient")
+
+plot(density(lifestyle[, "HvyAlcoholConsump"]),
+     main = "Heavy Alcohol Consumption",
+     xlab = "Effective coefficient")
+
+par(mfrow = c(1, 1))
+```
+
+Physical activity was estimated to be negatively associated with diabetes or prediabetes, with a posterior mean coefficient of −0.045 and a 95% credible interval of \[−0.071, −0.020\]. Holding other variables constant, individuals who engaged in physical activity had 0.956 times the odds of having diabetes or prediabetes compared with those who did not, corresponding to 4.4% lower odds.
+
+Vegetable consumption also showed a negative association, with a posterior mean coefficient of −0.022 and a 95% credible interval of \[−0.066, 0.000\]. Holding other variables constant, individuals who consumed vegetables had 0.978 times the odds of having diabetes or prediabetes compared with those who did not. However, the credible interval included zero, suggesting some uncertainty about this association. The posterior density plot also showed two peaks, one near zero and another around −0.03, reflecting uncertainty about the extent of its association with diabetes or prediabetes.
+
+Heavy alcohol consumption showed a much stronger negative association, with a posterior mean coefficient of −0.751 and a 95% credible interval of \[−0.841, −0.680\]. Holding other variables constant, individuals classified as heavy alcohol consumers had 0.472 times the odds of having diabetes or prediabetes compared with those who were not, corresponding to 52.8% lower odds. This finding was surprising and does not imply that heavy alcohol consumption reduces diabetes risk, as the association may reflect other differences between participants that were not fully taken into account for in the model.
+
+**2. Healthcare Access**
+
+```{r}
+#| echo: false
+#| cache: true
+healthcare <- gamma_post[, c("CholCheck", "AnyHealthcare")]
+Mean <- colMeans(healthcare)
+SD <- apply(healthcare, 2, sd)
+Lower_95 <- apply(healthcare, 2, quantile, 0.025)
+Upper_95 <- apply(healthcare, 2, quantile, 0.975)
+Odds_Ratio <- exp(Mean)
+table2 <- data.frame(
+  Predictor = colnames(healthcare),
+  Mean = round(Mean, 3),
+  SD = round(SD, 3),
+  Lower_95 = round(Lower_95, 3),
+  Upper_95 = round(Upper_95, 3),
+  Odds_Ratio = round(Odds_Ratio, 3)
+)
+
+knitr::kable(table2,
+             caption = "Posterior Estimates: Healthcare Access")
+```
+
+```{r}
+#| label: fig-healthcare-posterior
+#| fig-width: 7
+#| fig-height: 3
+#| echo: false
+#| fig-cap: Posterior distributions of the effective coefficients for cholesterol checks and healthcare coverage.
+
+par(mfrow = c(1, 2))
+
+plot(density(healthcare[, "CholCheck"]),
+     main = "Cholesterol Check",
+     xlab = "Effective coefficient")
+
+plot(density(healthcare[, "AnyHealthcare"]),
+     main = "Healthcare Coverage",
+     xlab = "Effective coefficient")
+
+par(mfrow = c(1, 1))
+```
+
+Having had a cholesterol check showed a strong positive association with diabetes or prediabetes, with a posterior mean coefficient of 1.212 and a 95% credible interval of \[1.082, 1.326\]. Holding other variables constant, individuals who had their cholesterol checked had 3.359 times the odds of having diabetes or prediabetes compared with those who had not. This may be because people with diabetes or other health conditions are more likely to undergo cholesterol checks, rather than cholesterol checks themselves increasing diabetes risk.
+
+Healthcare coverage also showed a positive association, with a posterior mean coefficient of 0.061 and a 95% credible interval of \[0.000, 0.128\]. Holding other variables constant, individuals with healthcare coverage had 1.063 times the odds of having diabetes or prediabetes compared with those without coverage. One possible explanation is that people with existing health conditions may be more likely to seek or maintain healthcare coverage. However, the credible interval included zero, suggesting uncertainty about this association. The posterior density plot also showed two peaks, one near zero and another around 0.06, reflecting uncertainty about whether healthcare coverage should be included in the model and the size of its association.
+
+**3. Demographic and Socioeconomic Factors**
+
+As this category includes a large number of predictors, the full posterior estimates and density plots are provided in the Appendix. Here, I focus on the main findings.
+
+```{r}
+#| echo: false
+#| cache: true
+demographic <- gamma_post[, c(
+  "Sex",
+  paste0("Age", 2:13),
+  paste0("Education", 2:6),
+  paste0("Income", 2:8)
+)]
+Mean <- colMeans(demographic)
+SD <- apply(demographic, 2, sd)
+Lower_95 <- apply(demographic, 2, quantile, 0.025)
+Upper_95 <- apply(demographic, 2, quantile, 0.975)
+Odds_Ratio <- exp(Mean)
+table3 <- data.frame(
+  Predictor = colnames(demographic),
+  Mean = round(Mean, 3),
+  SD = round(SD, 3),
+  Lower_95 = round(Lower_95, 3),
+  Upper_95 = round(Upper_95, 3),
+  Odds_Ratio = round(Odds_Ratio, 3)
+)
+knitr::kable(table3,
+             caption = "Posterior Estimates: Demographic and Socioeconomic Factors")
+```
+
+Age showed one of the strongest positive associations with diabetes or prediabetes. The posterior mean coefficients generally increased with age, with participants aged 70–74 (Age11) having the coefficient of 1.933 (95% credible interval: \[1.789, 2.140\]). Holding other variables constant, participants in this age group had 6.911 times the odds of having diabetes or prediabetes compared with those aged 18–24. The odds ratios increase decreased slightly for participants aged 75 and above (Age12 and Age13), meaning that the association did not continue increasing in the oldest age groups.
+
+Sex is also positively associated with diabetes or prediabetes, with a posterior mean coefficient of 0.243 and a 95% credible interval of \[0.215, 0.269\]. Holding other variables constant, males had 1.275 times the odds of having diabetes or prediabetes compared with females, corresponding to 27.5% higher odds.
+
+Higher household income were generally associated with lower odds of diabetes or prediabetes. Participants earning \$75,000 or more annually (Income8) had a posterior mean coefficient of −0.365 (95% credible interval: \[−0.407, −0.325\]). Holding other variables constant, they had 0.694 times the odds of having diabetes or prediabetes compared with those earning less than \$10,000, corresponding to 30.6% lower odds. In contrast, the coefficients for income groups between \$10,000 and \$24,999 (Income2, 3, and 4) were close to zero, showing little evidence of an association for these groups.
+
+Education showed a less consistent pattern. Compared with participants who had never attended school or had only completed kindergarten (Education1), those who completed Grades 1–8 (Education2) had a posterior mean coefficient of 0.180 (95% credible interval: \[0.102, 0.256\]). Holding other variables constant, they had 1.197 times the odds of having diabetes or prediabetes, corresponding to 19.7% higher odds. In contrast, college graduates (Education6) had a posterior mean coefficient of −0.042 (95% credible interval: \[−0.082, 0.000\]) and 0.959 times the odds, corresponding to 4.1% lower odds. The coefficients for other education levels were close to zero. Overall, the results did not show a clear relationship between education level and diabetes or prediabetes after accounting for the other predictors.
+
+**4. Health Conditions and Status**
+
+```{r}
+#| echo: false
+#| cache: true
+
+# Select predictors
+health <- gamma_post[, c(
+  "HighBP", "HighChol", "Stroke", "HeartDiseaseorAttack",
+  paste0("GenHlth", 2:5),
+  "PhysHlth", "DiffWalk"
+)]
+
+# Posterior summaries
+Mean <- colMeans(health)
+SD <- apply(health, 2, sd)
+Lower_95 <- apply(health, 2, quantile, 0.025)
+Upper_95 <- apply(health, 2, quantile, 0.975)
+Odds_Ratio <- exp(Mean)
+
+# Create table
+table4 <- data.frame(
+  Predictor = colnames(health),
+  Mean = round(Mean, 3),
+  SD = round(SD, 3),
+  Lower_95 = round(Lower_95, 3),
+  Upper_95 = round(Upper_95, 3),
+  Odds_Ratio = round(Odds_Ratio, 3)
+)
+
+knitr::kable(
+  table4,
+  caption = "Posterior Estimates: Health Conditions and Status"
+)
+```
+
+```{r}
+#| label: fig-health-conditions
+#| fig-cap: "Marginal posterior distributions for existing health conditions."
+#| fig-width: 10
+#| fig-height: 5
+#| echo: false
+par(mfrow = c(2, 3))
+
+plot(density(health[, "HighBP"]),
+     main = "High Blood Pressure",
+     xlab = "Effective coefficient")
+
+plot(density(health[, "HighChol"]),
+     main = "High Cholesterol",
+     xlab = "Effective coefficient")
+
+plot(density(health[, "Stroke"]),
+     main = "Stroke",
+     xlab = "Effective coefficient")
+
+plot(density(health[, "HeartDiseaseorAttack"]),
+     main = "Heart Disease or Attack",
+     xlab = "Effective coefficient")
+
+plot(density(health[, "PhysHlth"]),
+     main = "Physical Health",
+     xlab = "Effective coefficient")
+
+plot(density(health[, "DiffWalk"]),
+     main = "Difficulty Walking",
+     xlab = "Effective coefficient")
+
+par(mfrow = c(1, 1))
+```
+
+Health conditions showed some of the strongest positive associations with diabetes or prediabetes.
+
+High blood pressure showed a strong positive association with diabetes or prediabetes, with a posterior mean coefficient of 0.669 and a 95% credible interval of \[0.635, 0.698\]. Holding other variables constant, participants with high blood pressure had approximately 1.95 times the odds of having diabetes or prediabetes compared with those without high blood pressure.
+
+High cholesterol was also positively associated with diabetes or prediabetes, with a posterior mean coefficient of 0.521 and a 95% credible interval of \[0.495, 0.548\]. Holding other variables constant, participants with high cholesterol had approximately 1.68 times the odds of having diabetes or prediabetes compared with those without high cholesterol, corresponding to 68.3% higher odds.
+
+Stroke showed a positive association, with a posterior mean coefficient of 0.181 and a 95% credible interval of \[0.135, 0.230\]. Holding other variables constant, participants who had experienced a stroke had approximately 1.20 times the odds of having diabetes or prediabetes compared with those who had not, corresponding to 19.8% higher odds.
+
+Similarly, heart disease or heart attack was positively associated with diabetes or prediabetes, with a posterior mean coefficient of 0.252 and a 95% credible interval of \[0.214, 0.284\]. Holding other variables constant, participants with a history of heart disease or heart attack had approximately 1.29 times the odds of having diabetes or prediabetes compared with those without such a history, corresponding to 28.6% higher odds.
+
+Difficulty walking also showed a positive association, although smaller than those observed for high blood pressure and high cholesterol. Its posterior mean coefficient was 0.120, with a 95% credible interval of \[0.085, 0.154\]. Holding other variables constant, participants who reported difficulty walking had approximately 1.13 times the odds of having diabetes or prediabetes compared with those who did not, corresponding to 12.7% higher odds.
+
+Self-reported general health showed a strong positive association with diabetes or prediabetes, with higher odds among participants reporting poorer health. Compared with participants reporting excellent health (GenHlth1, the reference group), those reporting very good health (GenHlth2) had a posterior mean coefficient of 0.674 (95% credible interval: \[0.613, 0.739\]). Holding other variables constant, they had approximately 1.96 times the odds of having diabetes or prediabetes. The association became stronger as general health worsened. Participants reporting good health (GenHlth3) had a posterior mean coefficient of 1.351 (95% credible interval: \[1.292, 1.414\]), corresponding to 3.86 times the odds compared with those reporting excellent health. Similarly, participants reporting fair health (GenHlth4) had a posterior mean coefficient of 1.789 (95% credible interval: \[1.720, 1.854\]), corresponding to 5.99 times the odds. The strongest association was observed among participants reporting poor health (GenHlth5), with a posterior mean coefficient of 1.989 (95% credible interval: \[1.919, 2.065\]). Holding other variables constant, these participants had approximately 7.31 times the odds of having diabetes or prediabetes compared with those reporting excellent health.
+
+Physical health (PhysHlth) showed a small negative association with diabetes or prediabetes, with a posterior mean coefficient of −0.004 and a 95% credible interval of \[−0.005, −0.002\]. Holding other variables constant, each additional day of poor physical health in the past 30 days was associated with 0.996 times the odds of having diabetes or prediabetes, corresponding to 0.4% lower odds. This was somewhat unexpected, as participants reporting more days of poor physical health might be expected to have higher odds of diabetes or prediabetes. However, the association was very small and may be influenced by the other health conditions already included in the model.
+
+**5. BMI**
+
+```{r}
+#| echo: false
+#| cache: true
+bmi <- gamma_post[, c("BMI_c", "BMI2", "BMI3")]
+Mean <- colMeans(bmi)
+SD <- apply(bmi, 2, sd)
+Lower_95 <- apply(bmi, 2, quantile, 0.025)
+Upper_95 <- apply(bmi, 2, quantile, 0.975)
+Odds_Ratio <- exp(Mean)
+table_bmi <- data.frame(
+  Predictor = colnames(bmi),
+  Mean = round(Mean, 3),
+  SD = round(SD, 3),
+  Lower_95 = round(Lower_95, 3),
+  Upper_95 = round(Upper_95, 3),
+  Odds_Ratio = round(Odds_Ratio, 3)
+)
+
+knitr::kable(
+  table_bmi,
+  caption = "Posterior Estimates: BMI"
+)
+
+```
+
+```{r}
+#| echo: false
+#| cache: true
+#| fig-align: center
+#| fig-height: 3
+library(ggplot2)
+
+diabetes_raw <- read.csv("diabetes_binary_health_indicators_BRFSS2015.csv")
+BMI_original <- diabetes_raw$BMI
+
+BMI <- seq(15, 45, length.out = 200)
+
+BMI_c <- BMI - mean(BMI_original)
+BMI2 <- BMI_c^2
+BMI3 <- BMI_c^3
+
+BMI_c <- (BMI_c - mean(BMI_original - mean(BMI_original))) /
+  sd(BMI_original - mean(BMI_original))
+
+BMI2 <- (BMI2 - mean((BMI_original - mean(BMI_original))^2)) /
+  sd((BMI_original - mean(BMI_original))^2)
+
+BMI3 <- (BMI3 - mean((BMI_original - mean(BMI_original))^3)) /
+  sd((BMI_original - mean(BMI_original))^3)
+
+eta <- 0.633 * BMI_c -
+       0.387 * BMI2 +
+       0.112 * BMI3
+
+ggplot(data.frame(BMI, eta), aes(x = BMI, y = eta)) +
+  geom_line(colour = "steelblue", linewidth = 1) +
+  labs(
+    title = "Relationship Between BMI and Diabetes or Prediabetes",
+    x = "BMI",
+    y = "Estimated effect on log-odds"
+  ) +
+  theme_minimal()
+```
+
+BMI was included as a continuous predictor with polynomial terms up to the third degree. All three terms had PIP of 1. The linear term (BMI_c) had a posterior mean coefficient of 0.633 (95% credible interval: \[0.613, 0.654\]), while the quadratic term (BMI2) had a negative coefficient of −0.387 (95% credible interval: \[−0.430, −0.347\]). The cubic term (BMI3) had a positive coefficient of 0.112 (95% credible interval: \[0.073, 0.151\]).
+
+The figure above shows that BMI is positively associated with the log-odds of diabetes or prediabetes across the plotted range. However, the curve gradually flattened as BMI increased, showing that the association became weaker at higher BMI values. This indicates a nonlinear increasing relationship between BMI and diabetes or prediabetes. This is consistent with the expectation that individuals with higher BMI may have poorer overall health or other related health conditions, which may also be associated with higher odds of diabetes or prediabetes.
+
+## **5. Posterior Predictive Check**
+
+Posterior predictive checks were conducted to examine whether the fitted model could reproduce the observed prevalence of diabetes or prediabetes. For each of the 4,000 retained posterior samples, I followed these steps:
+
+1.  **Calculate the predicted probabilities:** Using the sampled regression coefficients $\boldsymbol{\beta}^{(s)}$ and inclusion indicators $\mathbf z^{(s)}$, I calculated the effective coefficients $z_j^{(s)}\beta_j^{(s)}$ and obtained each participant's predicted probability using the logistic function: $p_i^{(s)}=\frac{\exp(\eta_i^{(s)})}{1+\exp(\eta_i^{(s)})}, \qquad \eta_i^{(s)}=\beta_0^{(s)}+\sum_{j=1}^{p}z_j^{(s)}\beta_j^{(s)}x_{ij}.$
+
+2.  **Generate a replicated dataset:** I generated a new binary outcome for each participant from a Bernoulli distribution using their predicted probability:
+
+    $Y_i^{\mathrm{rep},(s)}\sim\operatorname{Bernoulli}(p_i^{(s)}).$
+
+3.  **Calculate the replicated prevalence:** I calculated the mean of the generated outcomes to obtain the diabetes or prediabetes prevalence in each replicated dataset:
+
+    $T^{(s)}=\frac{1}{n}\sum_{i=1}^{n}Y_i^{\mathrm{rep},(s)}.$
+
+I then calculated the posterior predictive p-value as the proportion of replicated datasets with prevalence greater than or equal to the observed prevalence:
+
+$p_{\mathrm{PPC}}=\frac{1}{4000}\sum_{s=1}^{4000}I(T^{(s)}\geq T_{\mathrm{obs}}),\qquad T_{\mathrm{obs}}=\frac{1}{n}\sum_{i=1}^{n}y_i.$
+
+A value near 0.5 indicates that the observed prevalence is near the centre of the replicated distribution, suggesting that the model can well reproduce the overall prevalence of diabetes or prediabetes.
+
+```{r}
+#| echo: false
+#| cache: true
+#| fig-align: center
+#| fig-height: 3
+set.seed(123)
+keep <- seq(burnin + 1, S, by = 10)
+beta_post <- beta_samples[keep, ]
+z_post <- z_samples[keep, ]
+rep_prev <- numeric(nrow(beta_post))
+for (s in 1:nrow(beta_post)) {
+  beta <- beta_post[s, -1] * z_post[s, ]
+  p <- plogis(beta_post[s, 1] + X %*% beta)
+  y_rep <- rbinom(length(y), 1, p)
+  rep_prev[s] <- mean(y_rep)
+}
+obs_prev <- mean(y)
+
+hist(
+  rep_prev,
+  breaks = 40,
+  main = "Posterior Predictive Check: Diabetes Prevalence",
+  xlab = "Replicated Diabetes Prevalence"
+)
+abline(v = obs_prev, col = "red", lwd = 2)
+legend(
+  "topright",
+  legend = "Observed prevalence",
+  col = "red",
+  lwd = 2,
+  bty = "n"
+)
+```
+
+The observed prevalence of approximately 13.93% falls near the centre of the replicated distribution, with a posterior predictive p-value of 0.4985 (49.85%).
+
+I also did posterior predictive checks for six binary predictors: HighBP, HighChol, HeartDiseaseorAttack, Stroke, PhysActivity and DiffWalk. Using the same 4,000 replicated datasets, I divided participants into two groups for each predictor: those without the characteristic (Group 0) and those with it (Group 1). For each replicated dataset, I calculated the prevalence of diabetes or prediabetes in both groups. I then compared the observed prevalence with the mean predicted prevalence and 95% posterior predictive intervals calculated from the 4,000 replicated prevalence values for each group.
+
+```{r}
+#| echo: false
+#| cache: true
+set.seed(123)
+
+# Posterior predictive checks
+
+keep <- seq(burnin + 1, S, by = 10)
+
+beta_post <- beta_samples[keep, ]
+z_post <- z_samples[keep, ]
+
+variables <- c("HighBP", "HighChol", "HeartDiseaseorAttack",
+"Stroke", "PhysActivity", "DiffWalk")
+
+groups <- data.frame()
+
+for (v in variables) {
+for (g in 0:1) {
+groups <- rbind(groups, data.frame(
+Variable = v,
+Group = g,
+Observed = mean(y[X[, v] == g])
+))
+}
+}
+
+rep_prev <- numeric(nrow(beta_post))
+rep_groups <- matrix(NA, nrow(beta_post), nrow(groups))
+
+for (s in 1:nrow(beta_post)) {
+
+beta <- beta_post[s, -1] * z_post[s, ]
+p <- plogis(beta_post[s, 1] + X %*% beta)
+y_rep <- rbinom(length(y), 1, p)
+
+# Overall prevalence
+rep_prev[s] <- mean(y_rep)
+
+# Prevalence by group
+for (j in 1:nrow(groups)) {
+v <- groups$Variable[j]
+g <- groups$Group[j]
+rep_groups[s, j] <- mean(y_rep[X[, v] == g])
+}
+
+}
+# PPC for binary predictors
+groups$Mean_Predicted <- colMeans(rep_groups)
+groups$Lower <- apply(rep_groups, 2, quantile, 0.025)
+groups$Upper <- apply(rep_groups, 2, quantile, 0.975)
+
+knitr::kable(
+groups,
+digits = 3,
+caption = "Posterior Predictive Checks by Important Binary Predictors",
+row.names = FALSE
+)
+```
+
+As shown in Table 8, the mean predicted prevalence was very close to the observed prevalence across all six predictors. For example, among participants with high blood pressure, both the observed and predicted prevalence were 24.4%, compared with 6.0% among those without high blood pressure. Similar results were seen for the other predictors, with the observed prevalence falling within the 95% posterior predictive intervals for all 12 groups. This suggests that the model was able to reproduce the observed differences in diabetes or prediabetes prevalence across these groups.
+
+Overall, these suggest that the model could well reproduce both the overall prevalence and differences in prevalence across the selected groups. However, this does not necessarily indicate a good fit in other aspects of the data, particularly given the strong autocorrelation between MCMC samples identified earlier.
+
+# III. Bayesian Latent Class Analysis
+
+While Part II focuses on identifying factors associated with diabetes or prediabetes, Part III looks at common patterns in individuals’ health conditions and lifestyle behaviours. For example, some individuals may be physically active and have few health conditions, while others may have high blood pressure, high cholesterol and difficulty walking. These differences suggest that individuals may fall into groups with similar health and lifestyle characteristics, even though these groups are not directly identified in the dataset.
+
+To explore these underlying groups patterns in health conditions and lifestyle behaviours, I use Bayesian Latent Class Analysis (LCA), following Li et al. (2018). This method identifies groups of individuals who show similar patterns of responses across a set of binary indicators. These groups are called latent classes because they are not directly observed but are estimated from the data. Instead of assigning each individual to a class with certainty, the model estimates their probability of belonging to each class based on their observed responses.
+
+I use the same dataset as in Part I, containing 253,680 individuals. The analysis includes 11 binary indicators covering health conditions and lifestyle behaviours, as shown in the table below. Each indicator records whether an individual reports a particular characteristic, such as smoking, engaging in physical activity or having high blood pressure.
+
++-----------------------------------+-----------------------------------------------------------------------+
+| **Category**                      | **Variables**                                                         |
++===================================+=======================================================================+
+| Lifestyle and behavioural factors | `Smoker, PhysActivity, Fruits, Veggies, HvyAlcoholConsump`            |
++-----------------------------------+-----------------------------------------------------------------------+
+| Health conditions                 | `HighBP, HighChol, CholCheck, Stroke, HeartDiseaseorAttack, DiffWalk` |
++-----------------------------------+-----------------------------------------------------------------------+
+
+I use four latent classes and Gibbs sampling to estimate the proportion of individuals in each group and how likely they are to report each health condition or lifestyle behaviour. I then compare these probabilities to understand what characterises each group and whether the prevalence of diabetes or prediabetes differs between groups.
+
+## 1. Model specification
+
+**1. Data and Notation**
+
+To identify groups of individuals with similar health conditions and lifestyle behaviours, I use a Bayesian Latent Class Analysis (LCA) model with $J=11$ binary indicators for $n=253,680$ individuals.
+
+Let $Y_{ij}$ be the response of individual $i$ to indicator $j$, where
+
+$Y_{ij} = \begin{cases}
+1, & \text{if individual } i \text{ reports characteristic } j,\\
+0, & \text{otherwise,}
+\end{cases}$
+
+Here, $i=1,\ldots,n$ and $j=1,\ldots,J$. Each individual has a response pattern $\mathbf Y_i=(Y_{i1},\ldots,Y_{iJ})$, describing their reported health conditions and lifestyle behaviours. For example, an individual may report having high blood pressure, not smoking and participating in physical activity.
+
+**2. Latent Classes and Model Parameters**
+
+I assume that the population consists of $K=4$ latent classes, with each class representing a different pattern of health conditions and lifestyle behaviours. The number of classes was fixed at four for this analysis.
+
+Let $C_i\in{1,2,3,4}$ denote the latent class of individual $i$. Although each individual belongs to a single class in the model, the class to which they belong is not directly observed.
+
+Let $\pi_k$ be the probability that an individual belongs to class $k$:
+
+$C_i\mid\boldsymbol{\pi}\sim\operatorname{Multinomial}(\pi_1,\ldots,\pi_4),$
+
+where
+
+$P(C_i=k\mid\boldsymbol{\pi})=\pi_k,\qquad \sum_{k=1}^{4}\pi_k=1.$
+
+For example, if $\pi_1=0.20$, approximately 20% of the population is expected to belong to Class 1.
+
+To describe the characteristics of each class, let
+
+$\theta_{jk}=P(Y_{ij}=1\mid C_i=k)$
+
+be the probability that an individual in class $k$ reports characteristic $j$.
+
+Because all 11 indicators are binary, I assume
+
+$Y_{ij}\mid C_i=k,\theta_{jk}\sim\operatorname{Bernoulli}(\theta_{jk}).$
+
+For example, if HighBP is the first indicator and $\theta_{1,2}=0.80$, individuals in Class 2 have an 80% probability of reporting high blood pressure.
+
+With 11 indicators and four classes, the model estimates $11\times4=44$ response probabilities and four class proportions.
+
+An important assumption of LCA is local independence. This means that the 11 indicators are assumed to be independent once an individual's latent class is known. For example, although high blood pressure and high cholesterol may be associated in the overall population, the model assumes that they are independent within each class.
+
+Therefore, the probability of observing an individual's response pattern, given their class, is
+
+$P(\mathbf Y_i\mid C_i=k,\boldsymbol{\theta})=\prod_{j=1}^{11}\theta_{jk}^{Y_{ij}}(1-\theta_{jk})^{1-Y_{ij}}.$
+
+**3. Likelihood**
+
+The model involves the observed responses $\mathbf Y$ and the unobserved latent classes $\mathbf C=(C_1,\ldots,C_n)$.
+
+If the latent classes are known, the joint likelihood of the responses and latent classes would be
+
+$p(\mathbf Y,\mathbf C\mid\boldsymbol{\pi},\boldsymbol{\theta}) =\prod_{i=1}^{n}\left[\pi_{C_i}\prod_{j=1}^{11}\theta_{j,C_i}^{Y_{ij}}(1-\theta_{j,C_i})^{1-Y_{ij}}\right].$
+
+However, each individual’s latent class is unobserved. To obtain the likelihood based only on the observed responses, I sum over the four possible classes for each individual:
+
+$p(\mathbf Y\mid\boldsymbol{\pi},\boldsymbol{\theta}) =\prod_{i=1}^{n}\left[\sum_{k=1}^{4}\pi_k\prod_{j=1}^{11}\theta_{jk}^{Y_{ij}}(1-\theta_{jk})^{1 - Y_{ij}}\right].$
+
+This accounts for uncertainty about which class each individual belongs to. The joint likelihood, which includes the latent classes, is used to derive the full conditional distributions for Gibbs sampling.
+
+**4. Prior Distributions**
+
+Following Li et al. (2018), I assign a Dirichlet prior to the proportions of the four latent classes and independent Beta priors to the probabilities of reporting each characteristic within a class. For the class proportions, I assign $\boldsymbol{\pi}\sim\operatorname{Dirichlet}(1,1,1,1)$.
+
+This prior treats the four classes equally before observing the data, with a prior mean of 0.25 for each class.
+
+For the probability of reporting each characteristic within a class, I use $\theta_{jk}\sim\operatorname{Beta}(1,1),
+\qquad j=1,\ldots,11,\quad k=1,\ldots,4$. The Beta(1,1) distribution is uniform over \[0,1\], meaning that all possible probabilities are equally likely before observing the data. Both priors are relatively weak compared with the large sample size, allowing the data to play the main role in estimating the model parameters.
+
+**5. Joint Posterior Distribution**
+
+Using Bayes' theorem, the joint posterior distribution of $\boldsymbol{\pi}$, $\boldsymbol{\theta}$ and $\mathbf C$ is
+
+$p(\boldsymbol{\pi},\boldsymbol{\theta},\mathbf C\mid\mathbf Y)\propto p(\mathbf Y,\mathbf C\mid\boldsymbol{\pi},\boldsymbol{\theta})p(\boldsymbol{\pi})p(\boldsymbol{\theta})$.
+
+Let
+
+$n_k=\sum_{i=1}^{n}I(C_i=k)$
+
+denote the number of individuals currently in class $k$,
+
+$s_{jk}=\sum_{i=1}^{n}Y_{ij}I(C_i=k)$
+
+be the number of individuals in class $k$ who report health characteristic and condition $j$.
+
+Recall that the joint likelihood is
+
+$p(\mathbf Y,\mathbf C\mid\boldsymbol{\pi},\boldsymbol{\theta}) =\prod_{i=1}^{n}\left[\pi_{C_i}\prod_{j=1}^{11}\theta_{j C_i}^{Y_{ij}}(1-\theta_{j,C_i})^{1-Y_{ij}}\right].$
+
+By grouping individuals according to their latent classes, this can be written as
+
+$p(\mathbf Y,\mathbf C\mid\boldsymbol{\pi},\boldsymbol{\theta}) =\prod_{k=1}^{4}\pi_k^{n_k} \prod_{k=1}^{4}\prod_{j=1}^{11} \theta_{jk}^{s_{jk}}(1-\theta_{jk})^{n_k-s_{jk}}.$\
+Since the Dirichlet(1,1,1,1) and Beta(1,1) have constant density over their supports, they do not add any additional terms that depend on the parameters. Hence, the joint posterior is proportional to the joint likelihood:
+
+$p(\boldsymbol{\pi},\boldsymbol{\theta},\mathbf C\mid\mathbf Y) \propto \prod_{k=1}^{4}\pi_k^{n_k} \prod_{k=1}^{4}\prod_{j=1}^{11} \theta_{jk}^{s_{jk}}(1-\theta_{jk})^{n_k-s_{jk}}.$
+
+**6. Full Conditional Distributions**
+
+**6.1 Conditional Posterior of the Class Proportions** $\pi$
+
+From the joint posterior, the terms involving $\boldsymbol{\pi}$ are
+
+$p(\boldsymbol{\pi}\mid\mathbf C,\mathbf Y,\boldsymbol{\theta}) \propto p(\mathbf C\mid\boldsymbol{\pi})p(\boldsymbol{\pi}).$
+
+Since
+
+$p(\mathbf C\mid\boldsymbol{\pi})=\prod_{k=1}^{4}\pi_k^{n_k},$
+
+combining this with the Dirichlet prior gives
+
+$\begin{aligned} p(\boldsymbol{\pi}\mid\mathbf C,\mathbf Y,\boldsymbol{\theta})&\propto\prod_{k=1}^{4}\pi_k^{n_k}\prod_{k=1}^{4}\pi_k^{1-1}\&=\prod_{k=1}^{4}\pi_k^{n_k}.\end{aligned}$
+
+This is the kernel of a Dirichlet distribution, where the form is proportional to $\prod_{k=1}^{4}\pi_k^{\alpha_k-1}$. Therefore, the full conditional posterior is
+
+$\boldsymbol{\pi}\mid\mathbf C,\mathbf Y,\boldsymbol{\theta} \sim\operatorname{Dirichlet}(1+n_1,1+n_2,1+n_3,1+n_4)$.\
+This shows that the class proportions are updated based on the number of individuals currently assigned to each class.
+
+**6.2. Conditional Posterior of the Health and Lifestyle Probabilities** $\boldsymbol{\theta}$
+
+For each health indicator $j$ and class $k$, recall that $s_{jk}$ be the number of individuals currently belonging to class $k$ who report characteristic $j$, while $n_k-s_{jk}$ is the number who do not
+
+For example, if 100 individuals currently belong to Class 2 and 70 report high blood pressure, then $n_2=100$ and $s_{1,2}=70$, assuming HighBP is the first indicator. The remaining $n_2-s_{1,2}=30$ individuals do not report high blood pressure.
+
+From the model, the likelihood terms involving $\theta_{jk}$ are
+
+$\begin{aligned}
+p(\mathbf Y\mid\mathbf C,\theta_{jk})
+&\propto
+\prod_{i:C_i=k}
+\theta_{jk}^{Y_{ij}}(1-\theta_{jk})^{1-Y_{ij}}\\
+&=
+\theta_{jk}^{\sum_{i:C_i=k}Y_{ij}}
+(1-\theta_{jk})^{\sum_{i:C_i=k}(1-Y_{ij})}\\
+&=
+\theta_{jk}^{s_{jk}}(1-\theta_{jk})^{n_k-s_{jk}}.
+\end{aligned}$
+
+Combining this with the $\operatorname{Beta}(1,1)$ prior gives
+
+$\begin{aligned}
+p(\theta_{jk}\mid\mathbf Y,\mathbf C,\boldsymbol{\pi},\boldsymbol{\theta}_{-(jk)})
+&\propto
+p(\mathbf Y\mid\mathbf C,\theta_{jk})p(\theta_{jk})\\
+&\propto
+\theta_{jk}^{s_{jk}}
+(1-\theta_{jk})^{n_k-s_{jk}}
+\theta_{jk}^{1-1}(1-\theta_{jk})^{1-1}\\
+&=
+\theta_{jk}^{s_{jk}}
+(1-\theta_{jk})^{n_k-s_{jk}}.
+\end{aligned}$
+
+This is the kernel of a Beta distribution, the full conditional posterior is
+
+$\theta_{jk}\mid\mathbf Y,\mathbf C,\boldsymbol{\pi},\boldsymbol{\theta}_{-(jk)}
+\sim
+\operatorname{Beta}(1+s_{jk},1+n_k-s_{jk}).$
+
+This means that the posterior distribution of $\theta_{jk}$ is updated using the number of individuals in class k who report characteristic j and the number who do not. The same calculation is repeated for all 11 indicators across the four classes.
+
+**6.3. Conditional posterior of the latent class** $\mathbf C$
+
+Because each individual's latent class is unknown, I use Bayes' theorem to calculate their probability of belonging to each class based on their observed responses and the current model parameters.
+
+For $k=1,\ldots,4,$ Bayes' theorem gives
+
+$P(C_i=k\mid\mathbf Y_i,\boldsymbol{\pi},\boldsymbol{\theta})
+=
+\frac{
+P(\mathbf Y_i\mid C_i=k,\boldsymbol{\theta})
+P(C_i=k\mid\boldsymbol{\pi})
+}{
+P(\mathbf Y_i\mid\boldsymbol{\pi},\boldsymbol{\theta})
+}$.
+
+Recall that the probability of belonging to class k is
+
+$P(C_i=k\mid\boldsymbol{\pi})=\pi_k$,
+
+and the probability of observing the individual’s responses, given class k, is
+
+$P(\mathbf Y_i\mid C_i=k,\boldsymbol{\theta})
+=
+\prod_{j=1}^{11}
+\theta_{jk}^{Y_{ij}}
+(1-\theta_{jk})^{1-Y_{ij}}$.
+
+Since the individual could belong to any of the four classes, the denominator is calculated using the law of total probability:
+
+$P(\mathbf Y_i\mid\boldsymbol{\pi},\boldsymbol{\theta})
+=
+\sum_{h=1}^{4}
+\pi_h
+\prod_{j=1}^{11}
+\theta_{jh}^{Y_{ij}}
+(1-\theta_{jh})^{1-Y_{ij}}$.
+
+Substituting these expressions into Bayes’ theorem gives
+
+$p_{ik}
+=
+\frac{
+\pi_k
+\displaystyle\prod_{j=1}^{11}
+\theta_{jk}^{Y_{ij}}
+(1-\theta_{jk})^{1-Y_{ij}}
+}{
+\displaystyle\sum_{h=1}^{4}
+\pi_h
+\prod_{j=1}^{11}
+\theta_{jh}^{Y_{ij}}
+(1-\theta_{jh})^{1-Y_{ij}}
+}.$
+
+Here, $p_{ik}$ represents the probability that individual i belongs to class k, given their observed responses and the current model parameters.
+
+The numerator combines the proportion of individuals in class k with the probability of observing the individual’s responses within that class. The denominator adds these values across all four classes, ensuring that $\sum_{k=1}^{4}p_{ik}=1$.
+
+Therefore, the full conditional distribution of $C_i$ is
+
+$C_i\mid\mathbf Y_i,\boldsymbol{\pi},\boldsymbol{\theta}
+\sim
+\operatorname{Multinomial}(p_{i1},p_{i2},p_{i3},p_{i4}).$
+
+These three conditional posterior distributions form the basis for the Gibbs sampling algorithm, in which the class proportions, response probabilities and individuals’ latent classes are updated repeatedly.
+
+## 2. Gibbs sampling algorithm
+
+Before starting the algorithm, I set the class proportions at $\pi_k^{(0)}=0.25$ and the health and lifestyle probabilities at $\theta_{jk}^{(0)}=0.5$ for all classes and indicators. Each individual is then randomly assigned to one of the four classes with equal probability.
+
+At iteration $s=1,2,\ldots,S,$ the following steps are repeated:
+
+**Step 1: Update the class proportions** $\boldsymbol{\pi}^{(s)}$
+
+Using the latent classes from iteration $s-1$, calculate the number of individuals in each class:
+
+$n_k^{(s-1)}
+=
+\sum_{i=1}^{n}I(C_i^{(s-1)}=k)$.
+
+Then I draw the new class proportions from
+
+$\boldsymbol{\pi}^{(s)}
+\sim
+\operatorname{Dirichlet}
+\left(
+1+n_1^{(s-1)},
+1+n_2^{(s-1)},
+1+n_3^{(s-1)},
+1+n_4^{(s-1)}
+\right).$
+
+This updates the proportion of each class based on the number of individuals currently in it.
+
+**Step 2: Update the health and lifestyle probabilities** $\boldsymbol{\theta}^{(s)}$
+
+Using the same latent classes from iteration $s-1$, I calculate the number of individuals in each class who report condition $j$ with $Y_{ij}=1$:
+
+$s_{jk}^{(s-1)}
+=
+\sum_{i=1}^{n}Y_{ij}I(C_i^{(s-1)}=k)$.
+
+For each indicator j and class k, draw
+
+$\theta_{jk}^{(s)}
+\sim
+\operatorname{Beta}
+\left(
+1+s_{jk}^{(s-1)},
+1+n_k^{(s-1)}-s_{jk}^{(s-1)}
+\right).$
+
+This updates the probability of having each health condition or lifestyle behaviour within each class, based on the observed responses of individuals currently in that class.
+
+**Step 3: Update the latent classes** $\mathbf C^{(s)}$
+
+Using the currently sampled $\boldsymbol{\pi}^{(s)}$ and $\boldsymbol{\theta}^{(s)}$, I calculate the probability that individual $i$ belongs to each class:
+
+$p_{ik}^{(s)}
+=
+\frac{
+\pi_k^{(s)}
+\displaystyle\prod_{j=1}^{11}
+\left(\theta_{jk}^{(s)}\right)^{Y_{ij}}
+\left(1-\theta_{jk}^{(s)}\right)^{1-Y_{ij}}
+}{
+\displaystyle\sum_{h=1}^{4}
+\pi_h^{(s)}
+\prod_{j=1}^{11}
+\left(\theta_{jh}^{(s)}\right)^{Y_{ij}}
+\left(1-\theta_{jh}^{(s)}\right)^{1-Y_{ij}}
+}.$
+
+Then I sample a new latent class for each individual:
+
+$\
+C_i^{(s)}\sim\operatorname{Multinomial}
+(p_{i1}^{(s)},p_{i2}^{(s)},p_{i3}^{(s)},p_{i4}^{(s)})$
+
+This allows individuals to move between classes across iterations, depending on their observed responses and the updated model parameters.
+
+**Step 4: Repeat**
+
+The updated values $\boldsymbol{\pi}^{(s)}$, $\boldsymbol{\theta}^{(s)}$, and $\mathbf C^{(s)}$ are used in the next iteration. Specifically, the currently sampled classes $\mathbf C^{(s)}$ are used to update the class proportions and health and lifestyle probabilities at iteration $s+1$.
+
+I run the algorithm for 50,000 iterations, discarding the first 10,000 as burn-in. The remaining samples were thinned by retaining every 20th iteration, resulting in 2000 posterior samples used for inference.
+
+```{r}
+#| echo: false
+#| cache: true
+set.seed(123)
+diabetes <- read.csv("diabetes_binary_health_indicators_BRFSS2015.csv")
+y <- diabetes$Diabetes_binary
+vars <- c(
+  "HighBP", "HighChol", "CholCheck", "Smoker",
+  "Stroke", "HeartDiseaseorAttack", "PhysActivity",
+  "Fruits", "Veggies", "HvyAlcoholConsump", "DiffWalk"
+)
+Y <- as.matrix(diabetes[, vars])
+n <- nrow(Y)
+J <- ncol(Y)
+K <- 4
+n_iter <- 50000
+burn_in <- 10000
+C <- sample(1:K, n, replace = TRUE)
+pi <- rep(1 / K, K)
+theta <- matrix(0.5, nrow = J, ncol = K)
+pi_samples <- matrix(NA, nrow = n_iter, ncol = K)
+theta_samples <- array(NA, dim = c(n_iter, J, K))
+```
+
+```{r}
+#| label: DCU M
+#| echo: false
+#| cache: true
+#| results: false
+for (s in 1:n_iter) {
+  nk <- tabulate(C, nbins = K)
+  a <- rgamma(K, shape = nk + 1)
+  pi <- a / sum(a)
+  for (k in 1:K) {
+    Yk <- Y[C == k, , drop = FALSE]
+    successes <- colSums(Yk)
+    theta[, k] <- rbeta(
+      J,
+      1 + successes,
+      1 + nk[k] - successes
+    )
+  }
+  log_prob <- matrix(0, n, K)
+  for (k in 1:K) {
+    log_prob[, k] <- log(pi[k]) +
+      Y %*% log(theta[, k]) +
+      (1 - Y) %*% log(1 - theta[, k])
+  }
+  log_prob <- log_prob - apply(log_prob, 1, max)
+  prob <- exp(log_prob)
+  prob <- prob / rowSums(prob)
+  u <- runif(n)
+  C <- 1 + rowSums(
+    cbind(
+      u > prob[, 1],
+      u > prob[, 1] + prob[, 2],
+      u > prob[, 1] + prob[, 2] + prob[, 3]
+    )
+  )
+  pi_samples[s, ] <- pi
+  theta_samples[s, , ] <- theta
+  if (s %% 1000 == 0) {
+    print(s)
+  }
+} 
+```
+
+## 3. Model Diagnostics
+
+The Gibbs sampler was run for 50,000 iterations, with the first 10,000 iterations discarded as burn-in. The remaining samples were thinned by retaining every 20th iteration, resulting in 2000 posterior samples used for inference.
+
+```{r}
+#| echo: false
+#| cache: true
+burn_in <- 10000
+thin <- 20
+
+keep <- seq(burn_in + thin, 50000, by = thin)
+
+pi_post <- pi_samples[keep, ]
+theta_post <- theta_samples[keep, , , drop = FALSE]
+```
+
+```{r}
+#| echo: false
+#| cache: true
+#| fig-align: center
+#| fig-height: 5
+#| fig-width: 8
+#| fig-cap: Trace plots of the four latent class proportions across 2,000 posterior samples.
+burn_in <- 10000
+thin <- 20
+keep <- seq(burn_in + thin, 50000, by = thin)
+pi_post <- pi_samples[keep, ]
+theta_post <- theta_samples[keep, , , drop = FALSE]
+par(mfrow = c(2, 2))
+for (k in 1:4) {
+  plot(
+    pi_post[, k],
+    type = "l",
+    main = paste("Class", k),
+    xlab = "Retained sample",
+    ylab = "Class proportion"
+  )
+}
+par(mfrow = c(1, 1))
+```
+
+```{r}
+#| echo: false
+#| cache: true
+#| fig-align: center
+#| fig-height: 3
+#| fig-cap: Combined trace plots of the four latent class proportions across 2,000 posterior samples.
+matplot(
+  pi_post,
+  type = "l",
+  lty = 1,
+  col = 1:4,
+  xlab = "Retained sample",
+  ylab = "Class proportion",
+  main = "Trace Plots of Latent Class Proportions"
+)
+
+legend(
+  "topright",
+  legend = paste("Class", 1:4),
+  col = 1:4,
+  lty = 1,
+  bty = "n"
+)
+```
+
+Trace plots were examined to assess the convergence of the Gibbs sampling algorithm. The proportions of all four latent classes fluctuated around relatively stable values throughout the 2,000 retained samples, with no obvious trends or major shifts in directions. The combined trace plot also shows that the class proportions remained clearly separated, with Class 4 having the largest proportion, followed by Classes 2, 1 and 3.
+
+One potential issue in latent class analysis is label switching, which occurs when the class labels change between MCMC iterations even though the underlying groups remain the same. This can make it difficult to interpret the posterior estimates for each class. In this case, the trace plots does not show any obvious sudden changes or crossings between the class proportions that would suggest label switching.
+
+```{r}
+#| fig-height: 5
+#| fig-width: 8
+#| fig-align: center
+#| echo: false
+#| cache: true
+#| fig-cap: Trace plots of the probability of high blood pressure HighBP across four latent classes
+burn_in <- 10000
+thin <- 20
+keep <- seq(burn_in + thin, 50000, by = thin)
+theta_post <- theta_samples[keep, , , drop = FALSE]
+par(mfrow = c(2, 2))
+for (k in 1:4) {
+  plot(theta_post[, 1, k],
+       type = "l",
+       main = paste("HighBP - Class", k),
+       xlab = "Retained sample",
+       ylab = "Probability")
+}
+par(mfrow = c(1, 1))
+```
+
+Similarly, the trace plots for the probability of reporting high blood pressure (HighBP) showed relatively stable values across all four latent classes, with no obvious trends or major shifts for all the retained samples. Similar patterns were observed for the other indicators, only the trace plots for HighBP are presented here, with the remaining plots provided in the Appendix.
+
+```{r}
+#| echo: false
+#| cache: true
+# ESS for class proportions
+
+library(coda)
+
+ess_pi <- effectiveSize(mcmc(pi_post))
+
+pi_table <- data.frame(
+Class = paste("Class", 1:4),
+ESS = round(ess_pi, 2)
+)
+
+knitr::kable(pi_table,
+caption = "Effective Sample Sizes for Class Proportions",
+row.names = FALSE)
+
+
+ess_theta <- matrix(NA, 11, 4)
+
+for (j in 1:11) {
+for (k in 1:4) {
+ess_theta[j, k] <- effectiveSize(mcmc(theta_post[, j, k]))
+}
+}
+
+rownames(ess_theta) <- vars
+colnames(ess_theta) <- paste("Class", 1:4)
+
+knitr::kable(
+round(ess_theta, 2),
+caption = "Effective Sample Sizes for Health and Lifestyle Probabilities",
+row.names = TRUE
+)
+```
+
+The ESS values for the four latent class proportions ranged from 300.44 to 611.80. This shows that some extent of dependence remained between the retained samples when estimating the class proportions. However, the ESS for the probability of reporting each health condition or lifestyle behaviour were generally higher, with many over 1,000. These suggest that the Gibbs sampler provided more information for estimating the probabilities within each class than for estimating the class proportions.
+
+```{r}
+#| fig-height: 5
+#| fig-width: 8
+#| fig-align: center
+#| echo: false
+#| cache: true
+#| fig-cap: ACF of the four latent class proportions 
+par(mfrow = c(2, 2))
+
+for (k in 1:4) {
+  acf(
+    pi_post[, k],
+    main = paste("Class", k),
+    lag.max = 30
+  )
+}
+
+par(mfrow = c(1, 1))
+```
+
+The ACF plots were to see the correlation between retained posterior samples. For the latent class proportions, autocorrelation decreased relatively quickly in Classes 1 and 3, reaching values close to zero after approximately 5 lags. Classes 2 and 4 showed higher autocorrelation, which decreased more gradually and remained noticeable at around 10 lags.
+
+A similar pattern was observed for the probabilities of reporting high blood pressure (HighBP). Autocorrelation decreased quickly in Classes 1 and 3, while Classes 2 and 4 showed stronger correlations between samples.
+
+Overall, although some autocorrelation remained, particularly in Classes 2 and 4, it decreased across successive lags and was relatively low after around 10 lags. These results suggest that the Gibbs sampler diagnostics were generally satisfactory, despite some remaining dependence between samples.
+
+```{r}
+#| fig-height: 5
+#| fig-width: 8
+#| fig-align: center
+#| echo: false
+#| cache: true
+#| fig-cap: ACF of the probabilities of reporting high blood pressure (HighBP)
+par(mfrow = c(2, 2))
+
+for (k in 1:4) {
+  acf(
+    theta_post[, 1, k],
+    main = paste("HighBP - Class", k),
+    lag.max = 30
+  )
+}
+
+par(mfrow = c(1, 1))
+```
+
+## 4. Posterior estimates and Latent Class Profiles
+
+```{r}
+#| echo: false
+#| cache: true
+pi_mean <- colMeans(pi_post)
+
+pi_CI <- apply(
+  pi_post,
+  2,
+  quantile,
+  c(0.025, 0.975)
+)
+
+class_summary <- data.frame(
+  Class = paste("Class", 1:4),
+  Mean = pi_mean,
+  Lower = pi_CI[1, ],
+  Upper = pi_CI[2, ]
+)
+
+knitr::kable(class_summary,
+digits = 3,
+caption = "Posterior Class Proportions and 95% Credible Intervals")
+```
+
+We can see from Table 11 that the four latent classes differed in size. Class 4 was the largest, representing approximately 44.6% of individuals (95% credible interval: \[43.6%, 45.5%\]), followed by Class 2 at 23.8% (95% credible interval: \[22.9%, 24.6%\]). Class 1 accounted for 16.8% (95% credible interval: \[16.3%, 17.4%\]), and Class 3 was the smallest at 14.8% (95% credible interval: \[14.3%, 15.4%\]).
+
+This suggests that individuals who were generally healthier and more physically active (Class 4) made up the largest group, while those with several health conditions (Class 3) were the least common.
+
+The table below shows the posterior probabilities of reporting each health condition or lifestyle behaviour across the four latent classes.
+
+```{r}
+#| echo: false
+#| cache: true
+theta_mean <- apply(
+  theta_post,
+  c(2, 3),
+  mean
+)
+
+rownames(theta_mean) <- vars
+colnames(theta_mean) <- paste("Class", 1:4)
+
+knitr::kable(
+  round(theta_mean, 3),
+  caption = "Posterior mean probability of Health and Lifestyle indicator across 4 Latent Classes"
+)
+```
+
+```{r}
+#| echo: false
+#| cache: true
+#| fig-align: center
+#| fig-cap: Health and Lifestyle Profiles Across Latent Classes
+
+library(ggplot2)
+
+theta_mean <- apply(theta_post, c(2, 3), mean)
+pi_mean <- colMeans(pi_post)
+
+variables <- c(
+  "HighBP", "HighChol", "CholCheck", "Smoker",
+  "Stroke", "HeartDiseaseorAttack", "PhysActivity",
+  "Fruits", "Veggies", "HvyAlcoholConsump", "DiffWalk"
+)
+
+profile_df <- expand.grid(
+  Variable = variables,
+  Class = paste0("Class ", 1:4, " (", round(pi_mean, 3), ")")
+)
+
+profile_df$Probability <- as.vector(theta_mean)
+
+bad_vars <- c(
+  "HighBP", "HighChol", "Smoker", "Stroke",
+  "HeartDiseaseorAttack", "HvyAlcoholConsump", "DiffWalk"
+)
+
+good_vars <- c(
+  "CholCheck", "PhysActivity", "Fruits", "Veggies"
+)
+
+bad_df <- subset(profile_df, Variable %in% bad_vars)
+good_df <- subset(profile_df, Variable %in% good_vars)
+
+bad_df$Variable <- factor(bad_df$Variable, levels = bad_vars)
+good_df$Variable <- factor(good_df$Variable, levels = good_vars)
+
+ggplot(bad_df,
+       aes(x = Variable, y = Probability,
+           colour = Class, group = Class)) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 2) +
+  scale_y_continuous(limits = c(0, 1)) +
+  labs(
+    title = "Bad Health Conditions and Risk Factors Across Latent Classes",
+    x = "Indicator",
+    y = "Probability",
+    colour = "Latent class"
+  ) +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+ggplot(good_df,
+       aes(x = Variable, y = Probability,
+           colour = Class, group = Class)) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 2) +
+  scale_y_continuous(limits = c(0, 1)) +
+  labs(
+    title = "Healthy Behaviours and Healthcare Access Across Latent Classes",
+    x = "Indicator",
+    y = "Probability",
+    colour = "Latent class"
+  ) +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+The posterior mean probability show that the four latent classes had different combinations of health conditions and lifestyle behaviours
+
+**Class 4 (44.6%)** appeared to be the healthiest group overall. It had the lowest probabilities of high blood pressure (15.8%), high cholesterol (20.8%), stroke (0.5%), heart disease or heart attack (0.8%) and difficulty walking (4.2%). This class also had the highest probabilities of physical activity (88.7%) and vegetable consumption (93.3%), along with relatively high fruit consumption (79.0%). Although around 33.5% reported smoking, this was the lowest proportion among the four classes.
+
+**Class 3 (14.8%)** appeared to have the poorest health conditions. It had the highest probabilities of several health conditions, including high blood pressure (79.1%), stroke (17.5%), heart disease or heart attack (33.4%) and difficulty walking (68.4%). It also had the highest probability of smoking (64.1%). In terms of healthy lifestyles, this class had the lowest probability of physical activity (38.8%), although fruit consumption (52.5%) and vegetable consumption (68.0%) were higher than in Class 1.
+
+**Class 1 (16.8%)** had relatively low levels of physical activity (59.9%) and the lowest probabilities of fruit consumption (16.4%) and vegetable consumption (47.9%) among the four classes. In terms of health conditions, around 34.5% reported high blood pressure and 35.3% reported high cholesterol. However, this class had relatively low probabilities of stroke (0.8%), heart disease or heart attack (2.2%) and difficulty walking (10.2%). Class 1 appeared to have less healthy lifestyle, particularly in terms of diet, but fewer serious health conditions than Classes 2 and 3.
+
+**Class 2 (23.8%)** had relatively healthy lifestyle behaviours, with high probabilities of physical activity (85.2%), fruit consumption (74.3%) and vegetable consumption (90.1%). However, this class also had high probabilities of high blood pressure (77.2%) and high cholesterol (72.1%). Around 15.8% reported heart disease or heart attack, although difficulty walking was relatively uncommon (13.1%). This suggests that individuals in Class 2 tended to maintain healthy lifestyle behaviours even though they are having a higher prevalence of certain health conditions.
+
+The four classes showed that health conditions and lifestyle behaviours do not always follow the same pattern. Class 2 had relatively healthy lifestyle behaviours but high levels of blood pressure and cholesterol, while Class 1 had fewer serious health conditions but less healthy dietary habits. This shows that the latent classes capture different combinations of health and lifestyle characteristics rather than simply dividing individuals into healthy and unhealthy groups.
+
+To compare diabetes or prediabetes prevalence across the four latent classes, I placed each individual in the class they were most likely to belong to and calculated the prevalence within each class. However, some individuals may have had similar probabilities of belonging to more than one class, which was not fully taken into account when calculating these prevalence estimates.
+
+```{r}
+#| echo: false
+#| cache: true
+pi_mean <- colMeans(pi_post)
+theta_mean <- apply(theta_post, c(2, 3), mean)
+
+log_prob <- matrix(0, nrow(Y), 4)
+
+for (k in 1:4) {
+  log_prob[, k] <- log(pi_mean[k]) +
+    Y %*% log(theta_mean[, k]) +
+    (1 - Y) %*% log(1 - theta_mean[, k])
+}
+
+assigned_class <- max.col(log_prob)
+diabetes_summary <- aggregate(
+  y,
+  by = list(Class = assigned_class),
+  FUN = mean
+)
+
+names(diabetes_summary)[2] <- "Diabetes_Prevalence"
+
+knitr::kable(diabetes_summary,
+digits = 3,
+caption = "Diabetes or Prediabetes Prevalence Across the Four Latent Classes")
+```
+
+The prevalence of diabetes or prediabetes varied across the four latent classes. Class 3, which had the highest probabilities of bad health conditions also had the highest prevalence of diabetes or prediabetes at 34.9%. This was followed by Class 2 at 23.3%, where individuals tended to report healthier lifestyle but having high probabilities of high blood pressure and high cholesterol.
+
+Class 1 had a lower prevalence of 11.3%, despite having less healthy dietary habits and relatively low levels of physical activity. Class 4, which generally had fewer health conditions and healthier lifestyle, had the lowest prevalence at 5.6%.
+
+Individuals in classes with worse health conditions have a higher prevalence of diabetes or prediabetes, while those in healthier groups had a lower prevalence. These findings support the results from Part I by showing how different combinations of health conditions and lifestyle behaviours are associated with diabetes or prediabetes.
+
+# **IV. Results and Discussion**
+
+This project used two Bayesian models to better understand diabetes or prediabetes and its relationship with different health conditions and lifestyle. Bayesian variable selection logistic regression was used to identify important predictors and examine their associations with diabetes or prediabetes, while Bayesian Latent Class Analysis was used to group individuals based on similarities in their health conditions and lifestyle.
+
+The results showed that diabetes or prediabetes was associated with several health conditions, demographic factors and lifestyle behaviours. The LCA also showed how these characteristics differed across groups of individuals. However, some issues with the MCMC algorithms such as autocorrelation of retained samples persisted, which may affect the reliability of the posterior estimates.
+
+## **1. Research Question 1: Factors Associated with Diabetes**
+
+The Bayesian variable selection logistic regression showed that some health conditions, age and BMI were among the strongest factors associated with diabetes or prediabetes. Particularly, poorer self-reported general health, high blood pressure, high cholesterol and older age were associated with higher odds, while higher income and physical activity were generally associated with lower odds. However, some lifestyle and education factors showed weaker or less consistent associations.
+
+**Lifestyle and Behavioural Factors**
+
+The results for lifestyle behaviours were mixed. Physical activity was associated with slightly lower odds of diabetes or prediabetes, while vegetable consumption showed a small negative association. However, the estimated association for vegetable was not very clear, as its 95% credible interval included 0. Heavy alcohol consumption also showed a relatively strong negative association, which was somewhat unexpected. However, this does not mean that heavy alcohol consumption reduces the risk of diabetes. The association may reflect differences in other characteristics or behaviours that were not accounted for in the model. Smoking and fruit consumption had relatively low posterior inclusion probabilities in the initial model run and were subsequently removed. This suggests that they provided little additional information after accounting for the other predictors.
+
+**Healthcare Access**
+
+Having had a cholesterol check was strongly associated with diabetes or prediabetes. Individuals who reported having their cholesterol checked had approximately 3.36 times the odds of diabetes or prediabetes compared with those who had not, holding other variables constant. This may be because individuals with diabetes or other existing health conditions are more likely to receive regular medical checks. Healthcare coverage also showed a small positive association, although its 95% credible interval included zero, showing that the association was not too clear.
+
+**Demographic and Socioeconomic Factors**
+
+Age showed one of the strongest associations with diabetes or prediabetes. The odds generally increased with age, with individuals aged 70–74 having approximately 6.91 times the odds compared with those aged 18–24, after accounting for the other predictors. Sex and income were also associated with diabetes or prediabetes. Males had approximately 27.5% higher odds than females, while individuals in higher income groups generally had lower odds. For example, those earning \$75,000 or more had approximately 30.6% lower odds than those earning less than \$10,000. The results for education levels were less consistent. Although some education categories showed positive or negative associations, some had low inclusion probabilities or coefficients close to zero. Therefore, the analysis did not show a clear pattern between education level and diabetes or prediabetes after accounting for the other predictors.
+
+**Health Conditions and Status**
+
+Health conditions were among the strongest predictors identified by the model. Individuals with high blood pressure had approximately 1.95 times the odds of diabetes or prediabetes compared with those without high blood pressure, while those with high cholesterol had approximately 1.68 times the odds. Stroke, heart disease or heart attack, and difficulty walking were also associated with higher odds. Self-reported general health showed an even stronger association. Compared with individuals reporting excellent health, those reporting poor health had approximately 7.31 times the odds of diabetes or prediabetes, holding other variables constant. The odds generally increased as reported general health became worse. In contrast, the number of days of poor physical health showed a very small negative association. This was somewhat unexpected, but the estimated effect was close to zero and may reflect the influence of other health conditions already included in the model.
+
+**BMI**
+
+BMI was also an important predictor, with all three polynomial terms having posterior inclusion probability of 1. The estimated relationship between BMI and diabetes or prediabetes was nonlinear. The plot of BMI to the logodds showed that higher BMI was associated with higher odds across the range examined, although the increase became smaller at higher BMI values. This suggests that the association between BMI and diabetes or prediabetes was not constant across BMI values.
+
+## **2. Research Question 2: Health and Lifestyle Profiles**
+
+The second research question aimed to identify latent groups of individuals with different health and lifestyle patterns and compare their diabetes or prediabetes prevalence. The Bayesian LCA identified four distinct groups, each with a different combination of health conditions and lifestyle behaviours. These patterns shows that individuals cannot simply be divided into healthy and unhealthy groups, as some groups reported healthier lifestyle despite having higher probabilty of certain health conditions. Diabetes or prediabetes prevalence also varied considerably across the four groups.
+
+Class 1 (16.8%) had relatively poor dietary habits, particularly low fruit and vegetable consumption. However, serious health conditions such as stroke and heart disease were not common. This class had a relatively low diabetes or prediabetes prevalence of 11.3%.
+
+Class 2 (23.8%) had high probability of high blood pressure and high cholesterol, despite reporting relatively healthy behaviours such as physical activity and regular fruit and vegetable consumption. Diabetes or prediabetes prevalence was 23.3%, more than twice that of Class 1.
+
+Class 3 (14.8%) had the highest probabilities of several health conditions, including high blood pressure, stroke, heart disease and difficulty walking. Smoking was also more common, while physical activity was the lowest among the four classes. This class had the highest diabetes or prediabetes prevalence at 34.9%.
+
+Class 4 (44.6%) was the largest and generally healthiest group, with fewer reported health conditions and high levels of physical activity, fruit consumption and vegetable consumption. It also had the lowest diabetes or prediabetes prevalence at 5.6%.
+
+An interesting finding was that Class 2 had a higher diabetes or prediabetes prevalence than Class 1 despite reporting healthier lifestyle behaviours. This may be related to its higher probability of high blood pressure and high cholesterol.
+
+## **3. Connecting the Findings from Both Bayesian Models**
+
+Although the two Bayesian models addressed different research questions, their findings were generally consistent and provided different perspectives on diabetes or prediabetes.
+
+Both models highlighted the importance of health conditions. High blood pressure and high cholesterol were important predictors in the logistic regression, while Classes 2 and 3 in the LCA had high probabilities of these conditions and relatively higher diabetes or prediabetes prevalence. Class 3 also had the highest prevalence at 34.9%, consistent with its poorer overall health.
+
+However, the two models provided different insights. The logistic regression examined how individual factors were associated with diabetes or prediabetes while accounting for other variables. In contrast, the LCA showed how health conditions and lifestyle behaviours occurred together within different groups. For example, Class 2 had relatively healthy lifestyle behaviours despite high probabilities of high blood pressure and high cholesterol. This shows that individuals can have different combinations of health conditions and lifestyle behaviours, which may not be as clear when examining individual predictors separately.
+
+Together, the two models helped explain both the individual factors associated with diabetes or prediabetes and the broader health and lifestyle patterns across the population.
+
+## **4. Limitations and Future Improvements**
+
+Although the two Bayesian models provided useful findings, some limitations should be considered.
+
+**MCMC Diagnostics and Computational Limitations**
+
+One of the main limitations was the diagnostics of the MCMC algorithms, particularly for the Bayesian variable selection logistic regression. Although tuning the proposal distribution improved the Metropolis–Hastings acceptance rate, the trace plots and effective sample sizes (ESS) showed that many posterior samples remained strongly correlated. Some regression coefficients also showed noticeable changes over time, while their inclusion indicators stayed at zero for long periods.
+
+To address this issue, I reran the model after removing three predictors with low posterior inclusion probabilities. However, high autocorrelation and low ESS values remained. The main thing is the large dataset, which made running 50,000 MCMC iterations already very computationally time consuming. Given my computational resources, running more iterations clearly is not practical. As a result, some posterior estimates and variable selection results may be less reliable, particularly for predictors with poor MCMC diagnostics.
+
+The Bayesian LCA showed more stable trace plots, although some autocorrelation remained, especially for Classes 2 and 4. The large dataset also made Gibbs sampling time consuming, which limited the number of iterations I could run.
+
+Future work could explore more efficient sampling methods and longer MCMC runs to obtain more reliable posterior estimates. Running multiple chains with different starting values would also help assess whether the algorithms consistently produce similar results.
+
+**LCA Model Specification**
+
+Another limitation was the choice of four latent classes in the Bayesian LCA. Although the model identified four groups with different health conditions and lifestyle behaviours, this does not necessarily mean that four classes were the most appropriate choice. Future work could compare models with different numbers of classes to determine which provides a better fit to the data.
+
+The model could also be extended to include more variables, such as age and BMI, which were not included in the current LCA because the analysis focused on binary health conditions and lifestyle behaviours. Including these variables could help identify more detailed differences between individuals and provide a better understanding of how demographic characteristics and BMI relate to the health and lifestyle identified in the model.
+
+There was also some uncertainty when comparing diabetes or prediabetes prevalence across the four classes. I put each individual in the class they were most likely to belong to, although some individuals may have had similar probability of belonging to more than one class. As a result, the prevalence estimation did not fully reflect this uncertainty. Future work could consider these probabilities when estimating and comparing diabetes prevalence across the different groups.
+
+**Limitations of the Dataset**
+
+The analysis used observational survey data collected in 2015, so the findings show associations between health characteristics and diabetes or prediabetes rather than causal relationships.
+
+For example, although high blood pressure was associated with higher odds of diabetes or prediabetes, the analysis cannot determine whether one condition contributed to the other or whether both were related to other underlying factors. Similarly, the relatively healthy lifestyle behaviours in Class 2 may reflect changes individuals made after developing certain health conditions, but this cannot be confirmed from the data.
+
+Another limitation was that many variables relied on self-reported information, which may not always be accurate due to difficulties recalling past behaviours or reporting health conditions.
+
+Future research could use data collected over several years to examine how health conditions and lifestyle behaviours change over time and how these changes are related to diabetes or prediabetes. This could provide a clearer understanding of the relationships found in this project.
+
+# V. Appendix
+
+## 1. References
+
+CDC Diabetes Health Indicators (2017) \[Dataset\]. UCI Machine Learning Repository. Available at: [https://doi.org/10.24432/C53919](https://doi.org/10.24432/C53919?utm_source=chatgpt.com) (Accessed: 1 November 2026).
+
+Li, Y., Lord-Bessen, J., Shiyko, M. and Loeb, R. (2018) 'Bayesian latent class analysis tutorial', Multivariate Behavioral Research, 53(3), pp. 430–451. [https://doi.org/10.1080/00273171.2018.1428892](https://doi.org/10.1080/00273171.2018.1428892?utm_source=chatgpt.com).
+
+Qiu, M. (2022) 'A tutorial on Bayesian latent class analysis using JAGS', Journal of Behavioral Data Science, 2(2), pp. 127–155. [https://doi.org/10.35566/jbds/v2n2/qiu](https://doi.org/10.35566/jbds/v2n2/qiu?utm_source=chatgpt.com).
+
+## 2. R code
+
+### 1. Bayesian Logistic Regression
+
+```{r}
+#| eval: false
+#| echo: true
+
+# data preparation
+diabetes <- read.csv('diabetes_binary_health_indicators_BRFSS2015.csv')
+y <- as.integer(diabetes$Diabetes_binary)
+diabetes$BMI_c <- diabetes$BMI - mean(diabetes$BMI)
+diabetes$BMI2 <- diabetes$BMI_c^2
+diabetes$BMI3 <- diabetes$BMI_c^3
+diabetes$GenHlth <- factor(diabetes$GenHlth)
+diabetes$Age <- factor(diabetes$Age)
+diabetes$Education <- factor(diabetes$Education)
+diabetes$Income <- factor(diabetes$Income)
+diabetes$Diabetes_binary <- NULL
+diabetes$BMI <- NULL
+X <- model.matrix(~ ., data = diabetes)
+X <- X[, -1]
+X[, "BMI_c"] <- scale(X[, "BMI_c"])
+X[, "BMI2"] <- scale(X[, "BMI2"])
+X[, "BMI3"] <- scale(X[, "BMI3"])
+n <- nrow(X)
+p <- ncol(X)
+
+#MCMC for original model
+library(MASS)
+library(coda)
+set.seed(1)
+X <- as.matrix(X)
+n <- nrow(X)
+p <- ncol(X)
+fit <- glm(y ~ X, family = binomial())
+beta <- coef(fit)
+Sigma <- vcov(fit)
+z <- rep(1, p)
+log_likelihood <- function(eta) {
+sum(y * eta - pmax(eta, 0) - log1p(exp(-abs(eta))))
+}
+S <- 50000
+burnin <- 10000
+k <- 0.03
+beta_samples <- matrix(0, S, p + 1)
+z_samples <- matrix(0, S, p)
+colnames(beta_samples) <- c("Intercept", colnames(X))
+colnames(z_samples) <- colnames(X)
+accepted <- 0
+for (s in 1:S) {
+eta <- beta[1] + X %*% (beta[-1] * z)
+lpy.c <- log_likelihood(eta)
+for (j in sample(1:p)) {
+z.p <- z
+z.p[j] <- 1 - z.p[j]
+eta.p <- beta[1] + X %*% (beta[-1] * z.p)
+lpy.p <- log_likelihood(eta.p)
+lhr <- (lpy.p - lpy.c) * (-1)^(z.p[j] == 0)
+z[j] <- rbinom(1, 1, plogis(lhr))
+if (z[j] == z.p[j]) {
+lpy.c <- lpy.p
+}
+}
+beta.p <- mvrnorm(1, beta, k * Sigma)
+eta.p <- beta.p[1] + X %*% (beta.p[-1] * z)
+lpy.p <- log_likelihood(eta.p)
+lhr <- lpy.p - lpy.c - sum(beta.p^2 - beta^2) / 200
+if (log(runif(1)) < lhr) {
+beta <- beta.p
+accepted <- accepted + 1
+}
+beta_samples[s, ] <- beta
+z_samples[s, ] <- z
+}
+accepted / S
+
+# MCMC after excluding 3 variables
+set.seed(1)
+X_reduced <- X[, !colnames(X) %in%
+c("Smoker", "Fruits", "NoDocbcCost"), drop = FALSE]
+p <- ncol(X_reduced)
+fit <- glm(y ~ X_reduced, family = binomial())
+beta <- coef(fit)
+Sigma <- vcov(fit)
+z <- rep(1, p)
+S <- 50000
+burnin <- 10000
+k <- 0.03
+beta_samples_reduced <- matrix(0, S, p + 1)
+z_samples_reduced <- matrix(0, S, p)
+colnames(beta_samples_reduced) <- c("Intercept", colnames(X_reduced))
+colnames(z_samples_reduced) <- colnames(X_reduced)
+accepted <- 0
+for (s in 1:S) {
+eta <- beta[1] + X_reduced %*% (beta[-1] * z)
+lpy.c <- log_likelihood(eta)
+for (j in sample(1:p)) {
+z.p <- z
+z.p[j] <- 1 - z.p[j]
+eta.p <- beta[1] + X_reduced %*% (beta[-1] * z.p)
+lpy.p <- log_likelihood(eta.p)
+lhr <- (lpy.p - lpy.c) * (-1)^(z.p[j] == 0)
+z[j] <- rbinom(1, 1, plogis(lhr))
+if (z[j] == z.p[j]) {
+lpy.c <- lpy.p
+}
+}
+beta.p <- mvrnorm(1, beta, k * Sigma)
+eta.p <- beta.p[1] + X_reduced %*% (beta.p[-1] * z)
+lpy.p <- log_likelihood(eta.p)
+lhr <- lpy.p - lpy.c - sum(beta.p^2 - beta^2) / 200
+if (log(runif(1)) < lhr) {
+beta <- beta.p
+accepted <- accepted + 1
+}
+beta_samples_reduced[s, ] <- beta
+z_samples_reduced[s, ] <- z
+}
+accepted / S
+keep <- seq(burnin + 1, S, by = 10)
+beta_post <- beta_samples_reduced[keep, ]
+z_post <- z_samples_reduced[keep, ]
+gamma_post <- beta_post[, -1] * z_post
+pip <- sort(colMeans(z_post), decreasing = TRUE)
+
+#PIP plot
+barplot(pip,
+las = 2,
+ylim = c(0, 1),
+main = "Posterior Inclusion Probabilities",
+ylab = "PIP",
+cex.names = 0.7)
+abline(h = 0.5, col = "red", lty = 2)
+
+# ESS
+ess_summary <- data.frame(
+Diagnostic = c("Minimum ESS", "Median ESS", "Maximum ESS"),
+Beta = c(min(ESS_beta), median(ESS_beta), max(ESS_beta)),
+Z = c(min(ESS_z), median(ESS_z), max(ESS_z)),
+Effective_Beta = c(min(ESS_gamma), median(ESS_gamma), max(ESS_gamma))
+)
+ess_summary[, -1] <- round(ess_summary[, -1], 2)
+knitr::kable(ess_summary,
+caption = "Effective Sample Sizes for the Reduced Model",
+row.names = FALSE)
+
+# ACF
+par(mfrow = c(3, 2))
+acf(beta_post[, "HighBP"], main = "HighBP: beta")
+acf(gamma_post[, "HighBP"], main = "HighBP: z*beta")
+acf(beta_post[, "HighChol"], main = "HighChol: beta")
+acf(gamma_post[, "HighChol"], main = "HighChol: z*beta")
+acf(beta_post[, "CholCheck"], main = "CholCheck: beta")
+acf(gamma_post[, "CholCheck"], main = "CholCheck: z*beta")
+par(mfrow = c(1, 1))
+
+# Posterior predictive check
+for (s in 1:4000) {
+beta <- beta_post[s, -1] * z_post[s, ]
+p <- plogis(beta_post[s, 1] + X %*% beta)
+y_rep <- rbinom(length(y), 1, p)
+rep_prev[s] <- mean(y_rep)
+rep_bp0[s] <- mean(y_rep[X[, "HighBP"] == 0])
+rep_bp1[s] <- mean(y_rep[X[, "HighBP"] == 1])
+rep_chol0[s] <- mean(y_rep[X[, "HighChol"] == 0])
+rep_chol1[s] <- mean(y_rep[X[, "HighChol"] == 1])
+rep_heart0[s] <- mean(y_rep[X[, "HeartDiseaseorAttack"] == 0])
+rep_heart1[s] <- mean(y_rep[X[, "HeartDiseaseorAttack"] == 1])
+rep_stroke0[s] <- mean(y_rep[X[, "Stroke"] == 0])
+rep_stroke1[s] <- mean(y_rep[X[, "Stroke"] == 1])
+rep_activity0[s] <- mean(y_rep[X[, "PhysActivity"] == 0])
+rep_activity1[s] <- mean(y_rep[X[, "PhysActivity"] == 1])
+rep_walk0[s] <- mean(y_rep[X[, "DiffWalk"] == 0])
+rep_walk1[s] <- mean(y_rep[X[, "DiffWalk"] == 1])
+}
+obs_prev <- mean(y)
+ppc_pvalue <- mean(rep_prev >= obs_prev)
+ppc_pvalue
+hist(rep_prev,
+breaks = 40,
+main = "Posterior Predictive Check: Diabetes Prevalence",
+xlab = "Replicated Diabetes Prevalence")
+abline(v = obs_prev, col = "red", lwd = 2)
+legend("topright",
+legend = "Observed prevalence",
+col = "red",
+lwd = 2,
+bty = "n")
+rep_groups <- cbind(
+rep_bp0, rep_bp1,
+rep_chol0, rep_chol1,
+rep_heart0, rep_heart1,
+rep_stroke0, rep_stroke1,
+rep_activity0, rep_activity1,
+rep_walk0, rep_walk1
+)
+variables <- rep(c("HighBP", "HighChol",
+"HeartDiseaseorAttack", "Stroke",
+"PhysActivity", "DiffWalk"), each = 2)
+group <- rep(c(0, 1), 6)
+
+observed <- c(
+mean(y[X[, "HighBP"] == 0]),
+mean(y[X[, "HighBP"] == 1]),
+mean(y[X[, "HighChol"] == 0]),
+mean(y[X[, "HighChol"] == 1]),
+mean(y[X[, "HeartDiseaseorAttack"] == 0]),
+mean(y[X[, "HeartDiseaseorAttack"] == 1]),
+mean(y[X[, "Stroke"] == 0]),
+mean(y[X[, "Stroke"] == 1]),
+mean(y[X[, "PhysActivity"] == 0]),
+mean(y[X[, "PhysActivity"] == 1]),
+mean(y[X[, "DiffWalk"] == 0]),
+mean(y[X[, "DiffWalk"] == 1])
+)
+ppc_table <- data.frame(
+Variable = variables,
+Group = group,
+Observed = observed,
+Predicted = colMeans(rep_groups),
+Lower = apply(rep_groups, 2, quantile, 0.025),
+Upper = apply(rep_groups, 2, quantile, 0.975)
+)
+knitr::kable(ppc_table,
+digits = 3,
+caption = "Posterior Predictive Checks by Important Binary Predictors",
+row.names = FALSE)
+```
+
+### 2. Bayesian Latent Class Analysis
+
+```{r}
+#| eval: false
+# Data preparation
+set.seed(1)
+diabetes <- read.csv("diabetes_binary_health_indicators_BRFSS2015.csv")
+y <- diabetes$Diabetes_binary
+vars <- c(
+  "HighBP", "HighChol", "CholCheck", "Smoker",
+  "Stroke", "HeartDiseaseorAttack", "PhysActivity",
+  "Fruits", "Veggies", "HvyAlcoholConsump", "DiffWalk"
+)
+Y <- as.matrix(diabetes[, vars])
+n <- nrow(Y)
+J <- ncol(Y)
+K <- 4
+n_iter <- 50000
+burn_in <- 10000
+C <- sample(1:K, n, replace = TRUE)
+pi <- rep(1 / K, K)
+theta <- matrix(0.5, nrow = J, ncol = K)
+pi_samples <- matrix(NA, nrow = n_iter, ncol = K)
+theta_samples <- array(NA, dim = c(n_iter, J, K))
+
+# Gibbs 
+for (s in 1:n_iter) {
+nk <- tabulate(C, nbins = K)
+a <- rgamma(K, 1 + nk, 1)
+pi <- a / sum(a)
+for (k in 1:K) {
+Yk <- Y[C == k, , drop = FALSE]
+successes <- colSums(Yk)
+theta[, k] <- rbeta(J, 1 + successes, 1 + nk[k] - successes)
+}
+
+for (i in 1:n) {
+p <- numeric(K)
+for (k in 1:K) {
+p[k] <- pi[k] * prod(theta[, k]^Y[i, ] *
+(1 - theta[, k])^(1 - Y[i, ]))
+}
+p <- p / sum(p)
+C[i] <- sample(1:K, 1, prob = p)
+}
+
+# Step 4: Save and repeat
+
+pi_samples[s, ] <- pi
+theta_samples[s, , ] <- theta
+
+}
+
+# Posterior samples
+burn_in <- 10000
+thin <- 20
+keep <- seq(burn_in + thin, 50000, by = thin)
+
+# Diagnostics
+pi_post <- pi_samples[keep, ]
+theta_post <- theta_samples[keep, , , drop = FALSE]
+par(mfrow = c(2, 2))
+plot(pi_post[, 1], type = "l", main = "Class 1", xlab = "Retained sample", ylab = "Class proportion")
+plot(pi_post[, 2], type = "l", main = "Class 2", xlab = "Retained sample", ylab = "Class proportion")
+plot(pi_post[, 3], type = "l", main = "Class 3", xlab = "Retained sample", ylab = "Class proportion")
+plot(pi_post[, 4], type = "l", main = "Class 4", xlab = "Retained sample", ylab = "Class proportion")
+par(mfrow = c(1, 1))
+
+matplot(pi_post,
+type = "l",
+lty = 1,
+col = 1:4,
+xlab = "Retained sample",
+ylab = "Class proportion",
+main = "Trace Plots of Latent Class Proportions")
+
+legend("topright",
+legend = paste("Class", 1:4),
+col = 1:4,
+lty = 1,
+bty = "n")
+
+par(mfrow = c(2, 2))
+
+plot(theta_post[, 1, 1], type = "l", main = "HighBP - Class 1", xlab = "Retained sample", ylab = "Probability")
+plot(theta_post[, 1, 2], type = "l", main = "HighBP - Class 2", xlab = "Retained sample", ylab = "Probability")
+plot(theta_post[, 1, 3], type = "l", main = "HighBP - Class 3", xlab = "Retained sample", ylab = "Probability")
+plot(theta_post[, 1, 4], type = "l", main = "HighBP - Class 4", xlab = "Retained sample", ylab = "Probability")
+par(mfrow = c(1, 1))
+library(coda)
+ess_pi <- effectiveSize(pi_post)
+pi_table <- data.frame(
+Class = paste("Class", 1:4),
+ESS = round(ess_pi, 2)
+)
+knitr::kable(pi_table,
+caption = "Effective Sample Sizes for Class Proportions",
+row.names = FALSE)
+ess_theta <- matrix(NA, 11, 4)
+ess_theta[, 1] <- apply(theta_post[, , 1], 2, function(x) effectiveSize(mcmc(x)))
+ess_theta[, 2] <- apply(theta_post[, , 2], 2, function(x) effectiveSize(mcmc(x)))
+ess_theta[, 3] <- apply(theta_post[, , 3], 2, function(x) effectiveSize(mcmc(x)))
+ess_theta[, 4] <- apply(theta_post[, , 4], 2, function(x) effectiveSize(mcmc(x)))
+rownames(ess_theta) <- vars
+colnames(ess_theta) <- paste("Class", 1:4)
+knitr::kable(round(ess_theta, 2),
+caption = "Effective Sample Sizes for Health and Lifestyle Probabilities")
+par(mfrow = c(2, 2))
+acf(pi_post[, 1], main = "Class 1", lag.max = 30)
+acf(pi_post[, 2], main = "Class 2", lag.max = 30)
+acf(pi_post[, 3], main = "Class 3", lag.max = 30)
+acf(pi_post[, 4], main = "Class 4", lag.max = 30)
+par(mfrow = c(1, 1))
+par(mfrow = c(2, 2))
+acf(theta_post[, 1, 1], main = "HighBP - Class 1", lag.max = 30)
+acf(theta_post[, 1, 2], main = "HighBP - Class 2", lag.max = 30)
+acf(theta_post[, 1, 3], main = "HighBP - Class 3", lag.max = 30)
+acf(theta_post[, 1, 4], main = "HighBP - Class 4", lag.max = 30)
+par(mfrow = c(1, 1))
+
+#Posterior coefficients and intepretation
+pi_mean <- colMeans(pi_post)
+pi_CI <- apply(pi_post, 2, quantile, c(0.025, 0.975))
+class_summary <- data.frame(
+Class = paste("Class", 1:4),
+Mean = pi_mean,
+Lower = pi_CI[1, ],
+Upper = pi_CI[2, ]
+)
+knitr::kable(class_summary,
+digits = 3,
+caption = "Posterior Class Proportions and 95% Credible Intervals",
+row.names = FALSE)
+theta_mean <- apply(theta_post, c(2, 3), mean)
+rownames(theta_mean) <- vars
+colnames(theta_mean) <- paste("Class", 1:4)
+knitr::kable(round(theta_mean, 3),
+caption = "Posterior Mean Probabilities of Health and Lifestyle Indicators Across Four Latent Classes")
+library(ggplot2)
+variables <- c(
+"HighBP", "HighChol", "CholCheck", "Smoker",
+"Stroke", "HeartDiseaseorAttack", "PhysActivity",
+"Fruits", "Veggies", "HvyAlcoholConsump", "DiffWalk")
+class_names <- paste0("Class ", 1:4, " (", round(pi_mean, 3), ")")
+profile_df <- data.frame(
+Variable = rep(variables, 4),
+Class = rep(class_names, each = 11),
+Probability = as.vector(theta_mean))
+bad_vars <- c("HighBP", "HighChol", "Smoker", "Stroke",
+"HeartDiseaseorAttack", "HvyAlcoholConsump", "DiffWalk")
+good_vars <- c(
+"CholCheck", "PhysActivity", "Fruits", "Veggies")
+bad_df <- profile_df[profile_df$Variable %in% bad_vars, ]
+good_df <- profile_df[profile_df$Variable %in% good_vars, ]
+bad_df$Variable <- factor(bad_df$Variable, levels = bad_vars)
+good_df$Variable <- factor(good_df$Variable, levels = good_vars)
+ggplot(bad_df, aes(x = Variable, y = Probability, colour = Class, group = Class)) +
+geom_line(linewidth = 1) +
+geom_point(size = 2) +
+scale_y_continuous(limits = c(0, 1)) +
+labs(
+title = "Health Conditions and Risk Factors Across Latent Classes",
+x = "Indicator",
+y = "Probability",
+colour = "Latent class"
+) +
+theme_minimal() +
+theme(axis.text.x = element_text(angle = 45, hjust = 1))
+ggplot(good_df, aes(x = Variable, y = Probability, colour = Class, group = Class)) +
+geom_line(linewidth = 1) +
+geom_point(size = 2) +
+scale_y_continuous(limits = c(0, 1)) +
+labs(
+title = "Healthy Behaviours and Healthcare Access Across Latent Classes",
+x = "Indicator",
+y = "Probability",
+colour = "Latent class"
+) 
+# Diabetes prevalence
+assigned_class <- max.col(log_prob)diabetes_summary <- aggregate(y,by = list(Class = assigned_class), FUN = mean)
+names(diabetes_summary)[2] <- "Diabetes_Prevalence"
+knitr::kable(diabetes_summary,
+digits = 3,
+caption = "Diabetes or Prediabetes Prevalence Across the Four Latent Classes",
+row.names = FALSE)
+```
+
+## 3. AI usage Ackowledgement
+
+I acknowledge the use of ChatGPT and Grammarly in preparing my final project. I mainly used Grammarly to check grammar and improve wording, while ChatGPT was used for several purposes:
+
+**1. Introduction**
+
+-   Finding synonyms and finding expressions to improve my wordings.
+
+**2. Bayesian Logistic Regression**
+
+-   Converting my handwritten mathematical equations into Latex for the model specification.
+
+-   Helping format Table 1, the summary of Effective Sample Sizes (ESS), in Quarto.
+
+-   Generating R code to automatically save the ACF and trace plots for all predictors into a PDF, because creating and saving each plot manually would be time consuming.
+
+-   Helping construct code for knitr Quarto tables of posterior means, 95% credible intervals and odds ratios.
+
+-   Doing with the `ggplot2` code to visualise the relationship between BMI and the odds of diabetes .
+
+-   Helping create the table for posterior predictive checks across important binary predictors.
+
+**3. Bayesian Latent Class Analysis**
+
+-   Help me understand Li et al. (2018), particularly by explaining the mathematical notation and expanding on the model specification, as these were only briefly presented in the paper.
+
+-   Transcribe the handwritten model explanation to Latex code on Quarto
+
+-   Review my Gibbs sampling code and check whether it was consistent with the model specification.
+
+-   Write the `ggplot2` code for Figures 16 and 17, showing the health and lifestyle profiles across the four latent classes.
+
+Screenshots for my use of AI for this project are in the following Google Drive folder: <https://drive.google.com/drive/u/0/folders/1cMvP4BmZ92tnawxc6nrKVG6fHYCOqh2I>
+
+**4. Additional Posterior Estimates, Trace Plots and ACF Plots for the Bayesian Logistic Regression and Latent Class Analysis Models**
