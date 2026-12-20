@@ -341,7 +341,7 @@ When a predictor is excluded, its effective coefficient is zero. This allows the
 #| label: feature engineering
 #| echo: false
 #| cache: true
-diabetes <- read.csv('diabetes_binary_health_indicators_BRFSS2015.csv')
+diabetes <- read.csv(here::here("data", "data-raw", "diabetes_binary_health_indicators_BRFSS2015.csv"))
 y <- as.integer(diabetes$Diabetes_binary)
 diabetes$BMI_c <- diabetes$BMI - mean(diabetes$BMI)
 diabetes$BMI2 <- diabetes$BMI_c^2
@@ -1171,7 +1171,7 @@ knitr::kable(
 #| fig-height: 3
 library(ggplot2)
 
-diabetes_raw <- read.csv("diabetes_binary_health_indicators_BRFSS2015.csv")
+diabetes_raw <- read.csv(here::here("data", "data-raw", "diabetes_binary_health_indicators_BRFSS2015.csv"))
 BMI_original <- diabetes_raw$BMI
 
 BMI <- seq(15, 45, length.out = 200)
@@ -1663,7 +1663,7 @@ I run the algorithm for 50,000 iterations, discarding the first 10,000 as burn-i
 #| echo: false
 #| cache: true
 set.seed(123)
-diabetes <- read.csv("diabetes_binary_health_indicators_BRFSS2015.csv")
+diabetes <- read.csv(here::here("data", "data-raw", "diabetes_binary_health_indicators_BRFSS2015.csv"))
 y <- diabetes$Diabetes_binary
 vars <- c(
   "HighBP", "HighChol", "CholCheck", "Smoker",
@@ -2178,7 +2178,7 @@ Qiu, M. (2022) 'A tutorial on Bayesian latent class analysis using JAGS', Journa
 #| echo: true
 
 # data preparation
-diabetes <- read.csv('diabetes_binary_health_indicators_BRFSS2015.csv')
+diabetes <- read.csv(here::here("data", "data-raw", "diabetes_binary_health_indicators_BRFSS2015.csv"))
 y <- as.integer(diabetes$Diabetes_binary)
 diabetes$BMI_c <- diabetes$BMI - mean(diabetes$BMI)
 diabetes$BMI2 <- diabetes$BMI_c^2
@@ -2405,7 +2405,7 @@ row.names = FALSE)
 #| eval: false
 # Data preparation
 set.seed(1)
-diabetes <- read.csv("diabetes_binary_health_indicators_BRFSS2015.csv")
+diabetes <- read.csv(here::here("data", "data-raw", "diabetes_binary_health_indicators_BRFSS2015.csv"))
 y <- diabetes$Diabetes_binary
 vars <- c(
   "HighBP", "HighChol", "CholCheck", "Smoker",
